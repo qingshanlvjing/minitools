@@ -1,9 +1,11 @@
-/* 小滤镜 · 小红书小工具平台接口封装（能力检测 + 版本判断 + 失败处理）。 */
+/* 小滤镜 · 小红书小工具平台接口封装（能力检测 + 版本判断 + 失败处理）。
+   说明：写入相册、唤起发布页的调用写在 app.js 的点击回调内部，以满足平台的用户手势要求。 */
 (function (global) {
   'use strict';
 
   /* 保存到相册需要客户端 9.42+，按官方文档用 9420 作最低版本判断 */
   var MIN_SAVE_VERSION = 9420;
+  var saveSupport = null;
 
   function miniTool() {
     var xhs = global.xhs;
@@ -47,18 +49,19 @@
     return Math.floor(buildVersion / 1000) >= minimum;
   }
 
-  /* 当前环境是否支持保存到相册：版本达标且方法存在 */
-  function canSave() {
+  /* 当前环境是否明确不支持保存到相册（缺少方法或版本过低）。
+     返回 Promise<boolean>：true 表示明确不支持；false 表示支持或版本未知。 */
+  function saveUnsupported() {
+    if (saveSupport) return saveSupport;
     var tool = miniTool();
-    if (!tool || typeof tool.saveImageToPhotosAlbum !== 'function') return Promise.resolve(false);
-    return getBuildVersion().then(function (version) {
-      return isClientVersionAtLeast(version, MIN_SAVE_VERSION);
+    if (!tool || typeof tool.saveImageToPhotosAlbum !== 'function') {
+      saveSupport = Promise.resolve(true);
+      return saveSupport;
+    }
+    saveSupport = getBuildVersion().then(function (version) {
+      return version !== null && !isClientVersionAtLeast(version, MIN_SAVE_VERSION);
     });
-  }
-
-  function canPost() {
-    var tool = miniTool();
-    return !!(tool && typeof tool.postNote === 'function');
+    return saveSupport;
   }
 
   /* 大图先写成临时文件，避免超长 base64；不支持时直接返回 data URL */
@@ -72,25 +75,7 @@
     });
   }
 
-  function saveImage(filePath) {
-    return miniTool().saveImageToPhotosAlbum({ filePath: filePath }).then(function (res) {
-      return res && /:ok$/.test(res.errMsg || '');
-    });
-  }
-
-  /* 唤起笔记发布页并带入图片；是否发布由用户在发布页决定 */
-  function postImage(filePath, title, content) {
-    return miniTool().postNote({
-      title: title,
-      content: content,
-      pageType: 'photo_publish',
-      mediaInfo: { image_resources: [{ url: filePath }] }
-    }).then(function (res) {
-      return res && /:ok$/.test(res.errMsg || '');
-    });
-  }
-
-  /* 内容顶部留白：取安全区顶部与可见顶部按钮底边的较大值，再加页面间距 */
+  /* 内容顶部留白：取安全区顶部与可见顶部按钮底边的较大值 */
   function readContentTop() {
     var tool = miniTool();
     if (!tool || typeof tool.getWindowInfo !== 'function') return Promise.resolve(null);
@@ -119,11 +104,8 @@
 
   global.XhsBridge = {
     inContainer: inContainer,
-    canSave: canSave,
-    canPost: canPost,
+    saveUnsupported: saveUnsupported,
     toFilePath: toFilePath,
-    saveImage: saveImage,
-    postImage: postImage,
     readContentTop: readContentTop
   };
 })(window);

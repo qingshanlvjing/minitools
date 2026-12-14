@@ -17,7 +17,12 @@
     presetIndex: 0,
     strength: 1,
     busy: false,
-    isSample: true
+    isSample: true,
+    exportFile: null,   // 提前导出好的成品（filePath 优先，dataUrl 备用）
+    exportKey: '',
+    imageSeq: 0,
+    exportTimer: null,
+    saveBlocked: null   // null 未知，true 表示当前客户端明确不支持保存到相册
   };
 
   var el = {};
@@ -102,8 +107,8 @@
     el.stagePhoto.classList.add('is-hidden');
     el.badge.classList.toggle('is-hidden', !isSample);
     el.stageHint.classList.toggle('is-hidden', !isSample);
-    el.save.disabled = false;
-    el.post.disabled = false;
+    state.imageSeq += 1;
+    invalidateExport();
 
     layoutCanvas();
     renderThumbs();
@@ -138,6 +143,7 @@
       ctx.putImageData(out, 0, 0);
     }
     updateStatus();
+    scheduleExport();
   }
 
   function renderThumbs() {
@@ -299,58 +305,59 @@
     return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
   }
 
-  async function withExport(loadingText, action) {
-    state.busy = true;
-    el.save.disabled = true;
-    el.post.disabled = true;
-    el.pick.disabled = true;
-    setStatus(loadingText);
+  /* ---------- 导出预生成 ---------- */
+
+  function exportKey() {
+    return state.imageSeq + '|' + state.presetIndex + '|' + Math.round(state.strength * 100);
+  }
+
+  function updateActionState() {
+    var ready = !!state.exportFile && !state.busy;
+    el.save.disabled = !ready;
+    el.post.disabled = !ready;
+    el.pick.disabled = state.busy;
+  }
+
+  function invalidateExport() {
+    state.exportFile = null;
+    state.exportKey = '';
+    updateActionState();
+  }
+
+  /* 调整滤镜后提前导出，这样点击保存时可以在点击回调内直接写入相册 */
+  function scheduleExport() {
+    if (!state.image) return;
+    if (state.exportTimer) clearTimeout(state.exportTimer);
+    invalidateExport();
+    setStatus('正在准备保存…');
+    state.exportTimer = setTimeout(generateExport, 350);
+  }
+
+  async function generateExport() {
+    state.exportTimer = null;
+    if (!state.image) return;
+    var key = exportKey();
     try {
       await yieldToUI();
-      var filePath = await window.XhsBridge.toFilePath(exportDataUrl());
-      await action(filePath);
+      var dataUrl = exportDataUrl();
+      var filePath = await window.XhsBridge.toFilePath(dataUrl);
+      if (key !== exportKey()) return; // 期间又调整了滤镜，丢弃过期结果
+      state.exportFile = { filePath: filePath, dataUrl: dataUrl };
+      state.exportKey = key;
     } catch (error) {
-      toast(error && error.message ? error.message : '操作未完成，请重试');
-    } finally {
-      state.busy = false;
-      el.save.disabled = false;
-      el.post.disabled = false;
-      el.pick.disabled = false;
-      updateStatus();
+      toast('导出没有成功，请重新选择滤镜后再试');
     }
+    updateActionState();
+    updateStatus();
   }
 
-  function handleSave() {
-    if (!state.image || state.busy) return;
-    if (!window.XhsBridge.inContainer()) {
-      toast('请在小红书 App 内使用保存功能');
-      return;
-    }
-    window.XhsBridge.canSave().then(function (allowed) {
-      if (!allowed) {
-        toast('当前小红书版本不支持保存到相册，请升级后重试');
-        return;
-      }
-      return withExport('正在处理…', function (filePath) {
-        return window.XhsBridge.saveImage(filePath).then(function (ok) {
-          if (!ok) throw new Error('没有保存成功，请检查相册权限后重试');
-          toast('已保存到相册');
-        });
-      });
-    });
+  function setBusy(busy) {
+    state.busy = busy;
+    updateActionState();
   }
 
-  function handlePost() {
-    if (!state.image || state.busy) return;
-    if (!window.XhsBridge.canPost()) {
-      toast('请在小红书 App 内使用发笔记功能');
-      return;
-    }
-    return withExport('正在处理…', function (filePath) {
-      return window.XhsBridge.postImage(filePath, '小滤镜', '用「小滤镜」处理的照片，你喜欢这个效果吗？').then(function (ok) {
-        if (!ok) throw new Error('没有打开发布页，请重试');
-      });
-    });
+  function isOk(res) {
+    return !!res && /:ok$/.test(res.errMsg || '');
   }
 
   /* ---------- 启动 ---------- */
@@ -359,8 +366,60 @@
     el.pick.addEventListener('click', openPicker);
     el.pickMain.addEventListener('click', openPicker);
     el.file.addEventListener('change', onFileChosen);
-    el.save.addEventListener('click', handleSave);
-    el.post.addEventListener('click', handlePost);
+    el.save.addEventListener('click', function () {
+      var file = state.exportFile;
+      if (!file || state.busy) return;
+      var miniTool = window.xhs && window.xhs.miniTool;
+      if (!miniTool || typeof miniTool.saveImageToPhotosAlbum !== 'function') {
+        toast('请在小红书 App 内使用保存功能');
+        return;
+      }
+      if (state.saveBlocked === true) {
+        toast('当前小红书版本不支持保存到相册，请升级后重试');
+        return;
+      }
+      setBusy(true);
+      setStatus('正在保存…');
+      // 平台要求写入相册必须由用户点击直接触发，因此在这个点击回调内调用
+      miniTool.saveImageToPhotosAlbum({ filePath: file.filePath })
+        .then(function (res) {
+          if (isOk(res)) return true;
+          if (file.dataUrl === file.filePath) return false;
+          // 临时文件失效时，改为直接传入图片数据再试一次
+          return miniTool.saveImageToPhotosAlbum({ filePath: file.dataUrl }).then(isOk, function () { return false; });
+        }, function () { return false; })
+        .then(function (saved) {
+          setBusy(false);
+          updateStatus();
+          toast(saved ? '已保存到相册' : '没有保存成功，请检查相册权限后重试');
+        });
+    });
+
+    el.post.addEventListener('click', function () {
+      var file = state.exportFile;
+      if (!file || state.busy) return;
+      var miniTool = window.xhs && window.xhs.miniTool;
+      if (!miniTool || typeof miniTool.postNote !== 'function') {
+        toast('请在小红书 App 内使用发笔记功能');
+        return;
+      }
+      setBusy(true);
+      setStatus('正在打开发布页…');
+      miniTool.postNote({
+        title: '小滤镜',
+        content: '用「小滤镜」处理的照片，你喜欢这个效果吗？',
+        pageType: 'photo_publish',
+        mediaInfo: { image_resources: [{ url: file.filePath }] }
+      }).then(function (res) {
+        setBusy(false);
+        updateStatus();
+        if (!isOk(res)) toast('没有打开发布页，请重试');
+      }, function () {
+        setBusy(false);
+        updateStatus();
+        toast('没有打开发布页，请重试');
+      });
+    });
 
     var renderQueued = false;
     el.strength.addEventListener('input', function () {
@@ -419,6 +478,9 @@
 
     detectSafeAreaSupport();
     applyContentTop();
+    window.XhsBridge.saveUnsupported().then(function (blocked) {
+      state.saveBlocked = blocked;
+    });
     bindEvents();
     buildStrip();
     loadSample();
