@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>小滤镜</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <h1 class="title">小滤镜</h1>
+      <p class="status" id="status" role="status">示例照片，选一张照片开始</p>
+    </header>
+
+    <main class="stage" id="stage">
+      <img class="stage-photo" id="stagePhoto" src="./assets/sample.jpg" alt="示例照片" />
+      <canvas class="preview" id="preview" width="1200" height="900" aria-label="照片预览"></canvas>
+      <span class="badge" id="badge">示例</span>
+      <div class="stage-hint" id="stageHint">
+        <button type="button" class="btn btn-primary btn-lg" id="pickMain">选择照片</button>
+        <p class="hint-text">照片只在本机处理，不会上传</p>
+      </div>
+    </main>
+
+    <section class="panel" aria-label="滤镜选择">
+      <div class="strip" id="strip"></div>
+      <div class="strength" id="strengthRow">
+        <label class="strength-label" for="strength">强度</label>
+        <input class="strength-range" id="strength" type="range" min="0" max="100" value="100" aria-label="滤镜强度" />
+        <span class="strength-value" id="strengthValue">100</span>
+      </div>
+    </section>
+
+    <footer class="actions">
+      <button type="button" class="btn btn-ghost" id="pick">换一张</button>
+      <button type="button" class="btn btn-ghost" id="save">保存到相册</button>
+      <button type="button" class="btn btn-primary" id="post">发笔记</button>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="file" accept="image/*" hidden />
+  </div>
+
+  <script defer src="./js/filters.js"></script>
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

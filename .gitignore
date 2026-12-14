@@ -1,0 +1,5 @@
+# 小红书平台开发规范包属于第三方文件，不纳入版本库
+platform-spec/
+
+.DS_Store
+Thumbs.db
