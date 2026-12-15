@@ -229,6 +229,56 @@
     });
   }
 
+  /* ---------- 排行榜 ---------- */
+
+  var MIN_RANK = 9510;
+  var RANK_METHODS = ['submitScore', 'getRankList', 'getMyRank'];
+
+  /* 客户端 9.51 及以上且三个接口都存在 */
+  function rankSupported() {
+    return getBuildVersion().then(function (version) {
+      if (version === null || !isClientVersionAtLeast(version, MIN_RANK)) return false;
+      var tool = miniTool();
+      if (!tool) return false;
+      for (var i = 0; i < RANK_METHODS.length; i++) {
+        if (typeof tool[RANK_METHODS[i]] !== 'function') return false;
+      }
+      return true;
+    });
+  }
+
+  function rankCall(method, params) {
+    return rankSupported().then(function (ok) {
+      if (!ok) return { ok: false, code: -1 };
+      var tool = miniTool();
+      try {
+        return tool[method](params).then(function (res) {
+          return { ok: true, code: 0, data: res || {} };
+        }, function (err) {
+          return { ok: false, code: err && typeof err.errCode === 'number' ? err.errCode : 0 };
+        });
+      } catch (err) {
+        return { ok: false, code: -1 };
+      }
+    });
+  }
+
+  /* 提交成绩（榜位 1：综合评分）；各周期只保留最好成绩 */
+  function submitScore(score) {
+    var value = Number(score);
+    if (!isFinite(value)) return Promise.resolve({ ok: false, code: 1004 });
+    value = Math.max(-1000000, Math.min(1000000, Math.round(value)));
+    return rankCall('submitScore', { board: 1, score: value });
+  }
+
+  function getRankList(period) {
+    return rankCall('getRankList', { board: 1, period: period || 'all' });
+  }
+
+  function getMyRank(period) {
+    return rankCall('getMyRank', { board: 1, period: period || 'all' });
+  }
+
   global.XhsBridge = {
     inContainer: inContainer,
     getStorage: getStorage,
@@ -240,6 +290,10 @@
     canReward: canReward,
     reward: reward,
     setCloseRetention: setCloseRetention,
+    rankSupported: rankSupported,
+    submitScore: submitScore,
+    getRankList: getRankList,
+    getMyRank: getMyRank,
     readContentTop: readContentTop
   };
 })(window);

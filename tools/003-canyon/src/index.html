@@ -52,6 +52,7 @@
         <button type="button" class="btn btn-primary btn-start" id="startBtn" disabled>开始对战</button>
         <p class="status" id="status" role="status">正在准备战场…</p>
         <p class="record" id="record"></p>
+        <button type="button" class="rank-entry is-hidden" id="rankStartBtn">排行榜</button>
         <p class="footnote">原创玩法 · 非官方作品<button type="button" class="link-btn is-hidden" id="rewardStart">赞赏支持</button></p>
       </div>
     </section>
@@ -82,12 +83,29 @@
           <button type="button" class="btn btn-ghost" id="homeBtn">返回首页</button>
           <button type="button" class="btn btn-ghost is-hidden" id="shareBtn">分享给朋友</button>
         </div>
+        <button type="button" class="btn btn-ghost btn-wide is-hidden" id="rankResultBtn">排行榜</button>
         <button type="button" class="btn btn-reward is-hidden" id="rewardResult">玩得开心？赞赏支持作者</button>
         <p class="footnote">原创玩法 · 非官方作品</p>
       </div>
     </section>
 
     <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- 排行榜 -->
+    <section class="overlay is-hidden" id="rankScreen" aria-label="排行榜">
+      <div class="panel-card rank-card">
+        <h2 class="panel-title">排行榜</h2>
+        <div class="rank-tabs" id="rankTabs" role="tablist" aria-label="榜单周期">
+          <button type="button" class="rank-tab is-active" data-period="all" role="tab">总榜</button>
+          <button type="button" class="rank-tab" data-period="day" role="tab">日榜</button>
+          <button type="button" class="rank-tab" data-period="week" role="tab">周榜</button>
+          <button type="button" class="rank-tab" data-period="month" role="tab">月榜</button>
+        </div>
+        <div class="rank-body" id="rankBody" aria-live="polite"></div>
+        <p class="rank-mine" id="rankMine"></p>
+        <button type="button" class="btn btn-primary" id="rankCloseBtn">返回</button>
+      </div>
+    </section>
   </div>
 
   <script defer src="./js/config.js"></script>

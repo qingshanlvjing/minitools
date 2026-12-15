@@ -303,6 +303,139 @@ body {
 .link-btn:focus,
 .btn-reward:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
 
+/* ---------- 排行榜 ---------- */
+
+.rank-entry {
+  display: inline-block;
+  height: 30px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rank-entry:active { opacity: 0.7; }
+.rank-entry:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.rank-card { max-width: 360px; padding-bottom: 16px; }
+
+.rank-tabs {
+  display: flex;
+  margin-top: 12px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.rank-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.rank-tab.is-active { background: var(--gold); color: #1a1408; }
+.rank-tab:active { opacity: 0.7; }
+.rank-tab:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.rank-body {
+  height: 300px;
+  max-height: 44vh;
+  margin-top: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  text-align: left;
+  /* 细滚动条，避免系统白色滚动条遮挡分数 */
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.rank-body::-webkit-scrollbar { width: 4px; }
+.rank-body::-webkit-scrollbar-track { background: transparent; }
+.rank-body::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 2px; }
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  height: 38px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 14px;
+}
+
+.rank-no {
+  width: 38px;
+  text-align: center;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.rank-no-1 { color: #ffd166; }
+.rank-no-2 { color: #d7dde8; }
+.rank-no-3 { color: #e0a070; }
+
+.rank-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.rank-score {
+  flex: 0 0 auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.rank-state {
+  padding: 56px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.rank-retry {
+  display: inline-block;
+  margin-top: 12px;
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--gold);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.rank-mine {
+  min-height: 20px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--gold);
+}
+
 /* ---------- 轻提示 ---------- */
 
 .toast {

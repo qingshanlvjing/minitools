@@ -25,7 +25,9 @@
     resultTitle: byId('resultTitle'), resultSub: byId('resultSub'), resultStats: byId('resultStats'),
     againBtn: byId('againBtn'), homeBtn: byId('homeBtn'), shareBtn: byId('shareBtn'),
     rewardStart: byId('rewardStart'), rewardPause: byId('rewardPause'), rewardResult: byId('rewardResult'),
-    toast: byId('toast')
+    toast: byId('toast'),
+    rankScreen: byId('rankScreen'), rankTabs: byId('rankTabs'), rankBody: byId('rankBody'), rankMine: byId('rankMine'),
+    rankCloseBtn: byId('rankCloseBtn'), rankStartBtn: byId('rankStartBtn'), rankResultBtn: byId('rankResultBtn')
   };
 
   var state = 'start';
@@ -260,6 +262,175 @@
     });
   }
 
+  /* ---------- 排行榜 ---------- */
+
+  var rank = { supported: false, authorized: true, period: 'all', cache: {}, token: 0, open: false };
+  var RANK_CACHE_MS = 45000;
+  var RANK_BACKOFF = [500, 1000, 2000, 4000];
+
+  function rankVisible() {
+    return rank.supported && rank.authorized;
+  }
+
+  /* 排行榜入口只在客户端支持且已授权时显示 */
+  function refreshRankEntries() {
+    show(el.rankStartBtn, rankVisible() && state === 'start' && !rank.open);
+    show(el.rankResultBtn, rankVisible() && state === 'result' && !rank.open);
+  }
+
+  function clearRankBody() {
+    while (el.rankBody.firstChild) el.rankBody.removeChild(el.rankBody.firstChild);
+  }
+
+  function setRankState(text, retry) {
+    clearRankBody();
+    var box = doc.createElement('div');
+    box.className = 'rank-state';
+    box.appendChild(doc.createTextNode(text));
+    if (retry) {
+      var btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rank-retry';
+      btn.textContent = '重新加载';
+      btn.addEventListener('click', function () { loadRank(rank.period, 0); });
+      box.appendChild(doc.createElement('br'));
+      box.appendChild(btn);
+    }
+    el.rankBody.appendChild(box);
+  }
+
+  /* 昵称来自平台，用 textContent 写入，避免把用户内容当 HTML 解析 */
+  function renderRankList(list) {
+    clearRankBody();
+    if (!list || list.length === 0) {
+      setRankState('还没有人上榜，来当第一名吧');
+      return;
+    }
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] || {};
+      var no = typeof item.rank === 'number' ? item.rank : i + 1;
+      var row = doc.createElement('div');
+      row.className = 'rank-row';
+      var noEl = doc.createElement('span');
+      noEl.className = 'rank-no' + (no <= 3 ? ' rank-no-' + no : '');
+      noEl.textContent = String(no);
+      var name = doc.createElement('span');
+      name.className = 'rank-name';
+      name.textContent = item.nickname ? String(item.nickname) : '小红薯';
+      var score = doc.createElement('span');
+      score.className = 'rank-score';
+      score.textContent = typeof item.score === 'number' ? String(Math.round(item.score)) : '-';
+      row.appendChild(noEl);
+      row.appendChild(name);
+      row.appendChild(score);
+      el.rankBody.appendChild(row);
+    }
+    el.rankBody.scrollTop = 0;
+  }
+
+  function rankMineText(mine) {
+    if (!mine || !mine.ok) return '';
+    var d = mine.data || {};
+    var score = typeof d.score === 'number' ? ' · 最高分 ' + Math.round(d.score) : '';
+    if (d.status === 'EXACT' && typeof d.rank === 'number') return '我的排名：第 ' + d.rank + ' 名' + score;
+    if (d.status === 'OVER_LIMIT') return '我的排名：500+' + score;
+    if (d.status === 'NO_SCORE') return '本期还没有成绩';
+    if (d.status === 'NOT_PARTICIPATING') return '还没有参与排行';
+    return '';
+  }
+
+  function markRankUnauthorized() {
+    rank.authorized = false;
+    closeRank();
+    showToast('排行榜暂未开放');
+  }
+
+  function syncRankTabs() {
+    var tabs = el.rankTabs.querySelectorAll('.rank-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-period') === rank.period;
+      tabs[i].classList.toggle('is-active', on);
+      tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+  }
+
+  function loadRank(period, attempt) {
+    rank.period = period;
+    rank.token++;
+    var token = rank.token;
+    syncRankTabs();
+    var cached = rank.cache[period];
+    if (cached && Date.now() - cached.t < RANK_CACHE_MS) {
+      renderRankList(cached.list);
+      el.rankMine.textContent = cached.mineText;
+      return;
+    }
+    setRankState('加载中…');
+    el.rankMine.textContent = '';
+    Promise.all([Bridge.getRankList(period), Bridge.getMyRank(period)]).then(function (results) {
+      if (token !== rank.token) return;
+      var listRes = results[0], mineRes = results[1];
+      /* 1005：未授权，隐藏入口并降级 */
+      if (listRes.code === 1005 || mineRes.code === 1005) {
+        markRankUnauthorized();
+        return;
+      }
+      /* 2002：榜单未就绪，不能当空榜处理，做有限次退避重试 */
+      if (listRes.code === 2002 || mineRes.code === 2002) {
+        if (attempt < RANK_BACKOFF.length) {
+          setRankState('排行榜准备中…');
+          setTimeout(function () {
+            if (token === rank.token) loadRank(period, attempt + 1);
+          }, RANK_BACKOFF[attempt]);
+        } else {
+          setRankState('排行榜还没准备好', true);
+        }
+        return;
+      }
+      if (listRes.code === 2009 || mineRes.code === 2009) {
+        setRankState('访问太频繁，请稍后再试', true);
+        return;
+      }
+      if (!listRes.ok) {
+        setRankState('排行榜暂时无法加载', true);
+        return;
+      }
+      var list = listRes.data && Array.isArray(listRes.data.data) ? listRes.data.data : [];
+      var mineText = rankMineText(mineRes);
+      rank.cache[period] = { t: Date.now(), list: list, mineText: mineText };
+      renderRankList(list);
+      el.rankMine.textContent = mineText;
+    });
+  }
+
+  function openRank() {
+    if (!rankVisible()) return;
+    Sfx.play('click');
+    rank.open = true;
+    show(el.rankScreen, true);
+    refreshRankEntries();
+    loadRank(rank.period, 0);
+  }
+
+  function closeRank() {
+    rank.open = false;
+    rank.token++;
+    show(el.rankScreen, false);
+    refreshRankEntries();
+  }
+
+  /* 每局结束提交本局评分；失败不阻塞结算页 */
+  function submitMatchScore(summary) {
+    if (!rankVisible() || !summary) return;
+    Bridge.submitScore(summary.score).then(function (res) {
+      if (res.code === 1005) {
+        markRankUnauthorized();
+        return;
+      }
+      if (res.ok) rank.cache = {};
+    });
+  }
+
   function showStart() {
     state = 'start';
     stopLoop();
@@ -274,11 +445,15 @@
     show(el.result, false);
     show(el.rewardPause, false);
     show(el.rewardResult, false);
+    rank.open = false;
+    rank.token++;
+    show(el.rankScreen, false);
     Bridge.setKeepScreenOn(false);
     applySettingsToUi();
     renderRecord();
     drawStartScene();
     refreshRewardEntries();
+    refreshRankEntries();
   }
 
   function startMatch() {
@@ -297,6 +472,11 @@
     show(el.rewardStart, false);
     show(el.rewardPause, false);
     show(el.rewardResult, false);
+    rank.open = false;
+    rank.token++;
+    show(el.rankScreen, false);
+    show(el.rankStartBtn, false);
+    show(el.rankResultBtn, false);
     state = 'playing';
     view.hideHud = false;
     last = 0;
@@ -357,6 +537,8 @@
       el.shareBtn.classList.toggle('is-hidden', !ok);
     });
     refreshRewardEntries();
+    refreshRankEntries();
+    submitMatchScore(s);
   }
 
   function pauseGame() {
@@ -709,6 +891,20 @@
     el.rewardStart.addEventListener('click', onRewardClick);
     el.rewardPause.addEventListener('click', onRewardClick);
     el.rewardResult.addEventListener('click', onRewardClick);
+    el.rankStartBtn.addEventListener('click', openRank);
+    el.rankResultBtn.addEventListener('click', openRank);
+    el.rankCloseBtn.addEventListener('click', function () {
+      Sfx.play('click');
+      closeRank();
+    });
+    el.rankTabs.addEventListener('click', function (ev) {
+      var tab = ev.target.closest ? ev.target.closest('.rank-tab') : null;
+      if (!tab) return;
+      var period = tab.getAttribute('data-period');
+      if (!period || period === rank.period) return;
+      Sfx.play('click');
+      loadRank(period, 0);
+    });
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) {
         if (state === 'playing') pauseGame();
@@ -736,6 +932,10 @@
       /* 允许容器在用户关闭小工具时展示赞赏挽留（是否展示由客户端决定） */
       Bridge.setCloseRetention(true);
       refreshRewardEntries();
+      Bridge.rankSupported().then(function (ok) {
+        rank.supported = !!ok;
+        refreshRankEntries();
+      });
       global.__canyon = {
         state: function () { return state; },
         game: function () { return game; },
