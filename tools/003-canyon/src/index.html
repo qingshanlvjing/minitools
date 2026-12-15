@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>峡谷对决</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <canvas class="game-canvas" id="game" aria-label="峡谷对决游戏画面"></canvas>
+
+    <!-- 开始页：脚本运行前即可看到标题、玩法与英雄 -->
+    <section class="overlay overlay-start" id="startScreen" aria-label="开始游戏">
+      <div class="start-inner">
+        <p class="eyebrow">1v1 迷你 MOBA · 推塔对战</p>
+        <h1 class="game-title">峡谷对决</h1>
+        <p class="game-sub">选一位英雄，带兵推塔，摧毁敌方水晶</p>
+
+        <div class="hero-picker" id="heroPicker" role="radiogroup" aria-label="选择英雄">
+          <button type="button" class="hero-card is-active" data-hero="0" role="radio" aria-checked="true">
+            <canvas class="hero-avatar" width="120" height="120" aria-hidden="true"></canvas>
+            <span class="hero-name">青锋</span>
+            <span class="hero-role">剑客 · 近战</span>
+          </button>
+          <button type="button" class="hero-card" data-hero="1" role="radio" aria-checked="false">
+            <canvas class="hero-avatar" width="120" height="120" aria-hidden="true"></canvas>
+            <span class="hero-name">灵羽</span>
+            <span class="hero-role">射手 · 远程</span>
+          </button>
+          <button type="button" class="hero-card" data-hero="2" role="radio" aria-checked="false">
+            <canvas class="hero-avatar" width="120" height="120" aria-hidden="true"></canvas>
+            <span class="hero-name">玄冰</span>
+            <span class="hero-role">法师 · 远程</span>
+          </button>
+        </div>
+        <p class="hero-desc" id="heroDesc">近战 · 攻守均衡。技能：旋风斩 / 疾影冲刺</p>
+
+        <div class="diff-picker" id="diffPicker" role="radiogroup" aria-label="选择难度">
+          <button type="button" class="seg-btn" data-diff="0" role="radio" aria-checked="false">入门</button>
+          <button type="button" class="seg-btn is-active" data-diff="1" role="radio" aria-checked="true">进阶</button>
+          <button type="button" class="seg-btn" data-diff="2" role="radio" aria-checked="false">高手</button>
+        </div>
+
+        <ul class="howto">
+          <li><span class="howto-dot howto-dot-move"></span>屏幕左侧拖动移动</li>
+          <li><span class="howto-dot howto-dot-atk"></span>右侧按钮：普攻与两个技能</li>
+          <li><span class="howto-dot howto-dot-win"></span>带兵推塔，摧毁敌方水晶获胜</li>
+        </ul>
+
+        <button type="button" class="btn btn-primary btn-start" id="startBtn" disabled>开始对战</button>
+        <p class="status" id="status" role="status">正在准备战场…</p>
+        <p class="record" id="record"></p>
+        <p class="footnote">原创玩法 · 非官方作品</p>
+      </div>
+    </section>
+
+    <!-- 暂停 -->
+    <section class="overlay is-hidden" id="pauseScreen" aria-label="已暂停">
+      <div class="panel-card">
+        <h2 class="panel-title">已暂停</h2>
+        <p class="panel-sub" id="pauseInfo"></p>
+        <button type="button" class="btn btn-primary" id="resumeBtn">继续对战</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="restartBtn">重新开始</button>
+          <button type="button" class="btn btn-ghost" id="quitBtn">返回首页</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-wide" id="soundBtn">音效：开</button>
+      </div>
+    </section>
+
+    <!-- 结算 -->
+    <section class="overlay is-hidden" id="resultScreen" aria-label="对战结果">
+      <div class="panel-card">
+        <p class="result-title" id="resultTitle">胜利</p>
+        <p class="result-sub" id="resultSub"></p>
+        <dl class="stats" id="resultStats"></dl>
+        <button type="button" class="btn btn-primary" id="againBtn">再来一局</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-ghost" id="homeBtn">返回首页</button>
+          <button type="button" class="btn btn-ghost is-hidden" id="shareBtn">分享给朋友</button>
+        </div>
+        <p class="footnote">原创玩法 · 非官方作品</p>
+      </div>
+    </section>
+  </div>
+
+  <script defer src="./js/config.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/engine.js"></script>
+  <script defer src="./js/render.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

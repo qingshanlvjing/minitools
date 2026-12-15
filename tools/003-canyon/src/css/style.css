@@ -1,0 +1,386 @@
+/* 峡谷对决 · 样式。基线：Chrome 61，现代能力只做增强并保留回退。 */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0f1a12;
+  --panel: #151b26;
+  --panel-2: #1f2a3a;
+  --line: #34405a;
+  --text: #f4f6fa;
+  --muted: #a9b4c6;
+  --gold: #ffd166;
+  --gold-dark: #d9a83a;
+  --blue: #4f8ef7;
+  --red: #f0524f;
+  --radius: 16px;
+}
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* 脚本运行前先给一个峡谷风格的背景 */
+  background: #16301f;
+  background: linear-gradient(180deg, #1b3a24 0%, #2b5d36 48%, #3a96ba 52%, #2b5d36 56%, #1b3a24 100%);
+}
+
+.game-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ---------- 遮罩层 ---------- */
+
+.overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background: rgba(8, 12, 20, 0.78);
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding-top: 56px;
+  padding-top: var(--content-top, 56px);
+  padding-right: 0;
+  padding-bottom: 0;
+  padding-left: 0;
+  /* 安全区：模拟器注入变量，真机用 env()；两者都不可用时保留 0 */
+  padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+.is-hidden { display: none !important; }
+
+.overlay.is-hidden { display: none; }
+
+.overlay-start {
+  background: linear-gradient(180deg, rgba(8, 12, 20, 0.35) 0%, rgba(8, 12, 20, 0.82) 100%);
+}
+
+.start-inner {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 18px 20px;
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+.game-title {
+  margin-top: 4px;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 209, 102, 0.35);
+}
+
+.game-sub {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- 英雄选择 ---------- */
+
+.hero-picker {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.hero-card {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 6px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius);
+  background: rgba(21, 27, 38, 0.85);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.hero-card + .hero-card { margin-left: 8px; }
+
+.hero-card.is-active {
+  border-color: var(--gold);
+  background: rgba(31, 42, 58, 0.95);
+  transform: translateY(-3px);
+}
+
+.hero-card:active { opacity: 0.8; }
+
+.hero-avatar {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+}
+
+.hero-name {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.hero-role {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.hero-desc {
+  min-height: 18px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- 难度 ---------- */
+
+.diff-picker {
+  display: flex;
+  margin-top: 10px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+}
+
+.seg-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.seg-btn.is-active { background: var(--gold); color: #1a1408; }
+.seg-btn:active { opacity: 0.7; }
+
+/* ---------- 玩法说明 ---------- */
+
+.howto {
+  margin: 14px 4px 0;
+  list-style: none;
+  text-align: left;
+  font-size: 13px;
+  color: #dbe2ee;
+}
+
+.howto li {
+  position: relative;
+  padding-left: 18px;
+  line-height: 1.9;
+}
+
+.howto-dot {
+  position: absolute;
+  left: 0;
+  top: 0.72em;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.howto-dot-move { background: var(--blue); }
+.howto-dot-atk { background: var(--gold); }
+.howto-dot-win { background: var(--red); }
+
+/* ---------- 按钮 ---------- */
+
+.btn {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn-primary { background: var(--gold); color: #1a1408; }
+.btn-primary:active { background: var(--gold-dark); }
+.btn[disabled] { opacity: 0.45; }
+
+.btn-ghost {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.btn-ghost:active { opacity: 0.7; }
+
+.btn-start {
+  height: 54px;
+  margin-top: 16px;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  box-shadow: 0 6px 18px rgba(255, 209, 102, 0.25);
+}
+
+.btn-row { display: flex; margin-top: 10px; }
+.btn-row .btn { height: 44px; font-size: 15px; }
+.btn-row .btn + .btn { margin-left: 8px; }
+.btn-wide { margin-top: 10px; height: 40px; font-size: 14px; }
+.btn-wide.is-hidden { display: none; }
+
+.btn:focus,
+.hero-card:focus,
+.seg-btn:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.status {
+  min-height: 18px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.record {
+  min-height: 18px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--gold);
+}
+
+.footnote {
+  margin-top: 14px;
+  font-size: 11px;
+  color: rgba(190, 200, 216, 0.9);
+}
+
+/* ---------- 暂停 / 结算卡片 ---------- */
+
+.panel-card {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 24px 20px 20px;
+  border-radius: 20px;
+  background: rgba(21, 27, 38, 0.96);
+  border: 1px solid rgba(255, 209, 102, 0.25);
+  text-align: center;
+}
+
+.panel-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.panel-sub {
+  margin-top: 4px;
+  min-height: 18px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.panel-card .btn-primary { margin-top: 16px; }
+
+.result-title {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.15;
+  color: var(--gold);
+  text-shadow: 0 0 18px rgba(255, 209, 102, 0.45);
+}
+
+.result-title.is-lose {
+  color: #ff8a80;
+  text-shadow: 0 0 18px rgba(255, 107, 107, 0.4);
+}
+
+.result-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 10px;
+}
+
+.stat {
+  width: 33.33%;
+  padding: 6px 0;
+}
+
+.stat dd {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.stat-wide { width: 100%; }
+
+@media (hover: hover) {
+  .btn-ghost:hover { border-color: var(--muted); }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.is-active:hover { color: #1a1408; }
+}
+
+@media (max-height: 640px) {
+  .game-title { font-size: 32px; }
+  .hero-avatar { width: 48px; height: 48px; }
+  .howto { display: none; }
+  .btn-start { height: 48px; margin-top: 12px; }
+}
