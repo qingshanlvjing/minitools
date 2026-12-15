@@ -273,6 +273,55 @@ body {
 .btn-wide { margin-top: 10px; height: 40px; font-size: 14px; }
 .btn-wide.is-hidden { display: none; }
 
+/* ---------- 赞赏（打赏）入口 ---------- */
+
+.link-btn {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--gold);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.btn-reward {
+  height: 44px;
+  margin-top: 12px;
+  background: rgba(255, 209, 102, 0.12);
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  font-size: 15px;
+}
+
+.btn-reward:active { background: rgba(255, 209, 102, 0.28); }
+
+.link-btn:focus,
+.btn-reward:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- 轻提示 ---------- */
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translateX(-50%);
+  max-width: 80%;
+  padding: 12px 20px;
+  border-radius: 999px;
+  background: rgba(20, 26, 38, 0.94);
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  color: #ffffff;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 20;
+}
+
 .btn:focus,
 .hero-card:focus,
 .seg-btn:focus { outline: 2px solid var(--gold); outline-offset: 2px; }

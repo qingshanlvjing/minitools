@@ -52,7 +52,7 @@
         <button type="button" class="btn btn-primary btn-start" id="startBtn" disabled>开始对战</button>
         <p class="status" id="status" role="status">正在准备战场…</p>
         <p class="record" id="record"></p>
-        <p class="footnote">原创玩法 · 非官方作品</p>
+        <p class="footnote">原创玩法 · 非官方作品<button type="button" class="link-btn is-hidden" id="rewardStart">赞赏支持</button></p>
       </div>
     </section>
 
@@ -67,6 +67,7 @@
           <button type="button" class="btn btn-ghost" id="quitBtn">返回首页</button>
         </div>
         <button type="button" class="btn btn-ghost btn-wide" id="soundBtn">音效：开</button>
+        <button type="button" class="btn btn-ghost btn-wide is-hidden" id="rewardPause">赞赏支持作者</button>
       </div>
     </section>
 
@@ -81,9 +82,12 @@
           <button type="button" class="btn btn-ghost" id="homeBtn">返回首页</button>
           <button type="button" class="btn btn-ghost is-hidden" id="shareBtn">分享给朋友</button>
         </div>
+        <button type="button" class="btn btn-reward is-hidden" id="rewardResult">玩得开心？赞赏支持作者</button>
         <p class="footnote">原创玩法 · 非官方作品</p>
       </div>
     </section>
+
+    <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
   </div>
 
   <script defer src="./js/config.js"></script>

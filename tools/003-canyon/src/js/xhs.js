@@ -81,7 +81,8 @@
       }
       try {
         return tool.getStorage({ key: key }).then(function (res) {
-          return res && typeof res.data === 'string' ? res.data : null;
+          /* iOS 在 key 不存在时返回空字符串，按无缓存处理 */
+          return res && typeof res.data === 'string' && res.data !== '' ? res.data : null;
         }, function () {
           return null;
         });
@@ -191,6 +192,43 @@
     });
   }
 
+  /* ---------- 赞赏（打赏） ---------- */
+
+  var MIN_REWARD = 9533;
+
+  /* 当前客户端是否支持赞赏：方法存在且版本不低于 9.53.3 */
+  function canReward() {
+    return supports(MIN_REWARD, 'rewardAuthor');
+  }
+
+  /* 调起赞赏流程；成功结果不含支付信息，调用方不要据此判断是否已付款 */
+  function reward() {
+    var tool = miniTool();
+    if (!tool || typeof tool.rewardAuthor !== 'function') return Promise.resolve({ ok: false });
+    return supports(MIN_REWARD, 'rewardAuthor').then(function (ok) {
+      if (!ok) return { ok: false };
+      try {
+        return tool.rewardAuthor().then(function (res) {
+          return { ok: !!res && res.errMsg === 'rewardAuthor:ok' };
+        }, function () {
+          return { ok: false };
+        });
+      } catch (err) {
+        return { ok: false };
+      }
+    });
+  }
+
+  /* 允许容器在用户关闭小工具时展示赞赏挽留（是否展示由客户端决定） */
+  function setCloseRetention(on) {
+    var tool = miniTool();
+    if (!tool || typeof tool.setCloseRetentionEnabled !== 'function') return;
+    supports(MIN_REWARD, 'setCloseRetentionEnabled').then(function (ok) {
+      if (!ok) return;
+      try { tool.setCloseRetentionEnabled({ enabled: !!on }).then(noop, noop); } catch (err) { noop(); }
+    });
+  }
+
   global.XhsBridge = {
     inContainer: inContainer,
     getStorage: getStorage,
@@ -199,6 +237,9 @@
     setKeepScreenOn: setKeepScreenOn,
     canShare: canShare,
     shareCard: shareCard,
+    canReward: canReward,
+    reward: reward,
+    setCloseRetention: setCloseRetention,
     readContentTop: readContentTop
   };
 })(window);

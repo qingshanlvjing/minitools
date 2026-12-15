@@ -23,7 +23,9 @@
     pauseInfo: byId('pauseInfo'), resumeBtn: byId('resumeBtn'), restartBtn: byId('restartBtn'),
     quitBtn: byId('quitBtn'), soundBtn: byId('soundBtn'),
     resultTitle: byId('resultTitle'), resultSub: byId('resultSub'), resultStats: byId('resultStats'),
-    againBtn: byId('againBtn'), homeBtn: byId('homeBtn'), shareBtn: byId('shareBtn')
+    againBtn: byId('againBtn'), homeBtn: byId('homeBtn'), shareBtn: byId('shareBtn'),
+    rewardStart: byId('rewardStart'), rewardPause: byId('rewardPause'), rewardResult: byId('rewardResult'),
+    toast: byId('toast')
   };
 
   var state = 'start';
@@ -223,6 +225,41 @@
     elNode.classList.toggle('is-hidden', !on);
   }
 
+  /* ---------- 轻提示与赞赏入口 ---------- */
+
+  var toastTimer = 0;
+
+  function showToast(text) {
+    el.toast.textContent = text;
+    el.toast.classList.remove('is-hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      el.toast.classList.add('is-hidden');
+      toastTimer = 0;
+    }, 1800);
+  }
+
+  var rewardReady = false;
+
+  /* 赞赏入口只在客户端支持时显示（9.53.3 及以上且接口存在） */
+  function refreshRewardEntries() {
+    Bridge.canReward().then(function (ok) {
+      rewardReady = !!ok;
+      show(el.rewardStart, rewardReady && state === 'start');
+      show(el.rewardPause, rewardReady && state === 'paused');
+      show(el.rewardResult, rewardReady && state === 'result');
+    });
+  }
+
+  function onRewardClick() {
+    if (!rewardReady) return;
+    Sfx.play('click');
+    Bridge.reward().then(function (result) {
+      /* 平台不返回是否付款，只在流程顺利调起后致谢 */
+      if (result && result.ok) showToast('感谢你的支持！');
+    });
+  }
+
   function showStart() {
     state = 'start';
     stopLoop();
@@ -235,10 +272,13 @@
     show(el.start, true);
     show(el.pause, false);
     show(el.result, false);
+    show(el.rewardPause, false);
+    show(el.rewardResult, false);
     Bridge.setKeepScreenOn(false);
     applySettingsToUi();
     renderRecord();
     drawStartScene();
+    refreshRewardEntries();
   }
 
   function startMatch() {
@@ -254,6 +294,9 @@
     show(el.start, false);
     show(el.pause, false);
     show(el.result, false);
+    show(el.rewardStart, false);
+    show(el.rewardPause, false);
+    show(el.rewardResult, false);
     state = 'playing';
     view.hideHud = false;
     last = 0;
@@ -313,6 +356,7 @@
     Bridge.canShare().then(function (ok) {
       el.shareBtn.classList.toggle('is-hidden', !ok);
     });
+    refreshRewardEntries();
   }
 
   function pauseGame() {
@@ -323,6 +367,7 @@
     Bridge.setKeepScreenOn(false);
     el.pauseInfo.textContent = game ? (Engine.fmtTime(game.time) + ' · 击杀 ' + game.player.kills + ' · 阵亡 ' + game.player.deaths) : '';
     show(el.pause, true);
+    refreshRewardEntries();
   }
 
   function resumeGame() {
@@ -661,6 +706,9 @@
     el.shareBtn.addEventListener('click', function () {
       Bridge.shareCard();
     });
+    el.rewardStart.addEventListener('click', onRewardClick);
+    el.rewardPause.addEventListener('click', onRewardClick);
+    el.rewardResult.addEventListener('click', onRewardClick);
     doc.addEventListener('visibilitychange', function () {
       if (doc.hidden) {
         if (state === 'playing') pauseGame();
@@ -685,6 +733,9 @@
       readInsets();
       el.startBtn.disabled = false;
       el.status.textContent = '准备就绪，点击开始对战';
+      /* 允许容器在用户关闭小工具时展示赞赏挽留（是否展示由客户端决定） */
+      Bridge.setCloseRetention(true);
+      refreshRewardEntries();
       global.__canyon = {
         state: function () { return state; },
         game: function () { return game; },
