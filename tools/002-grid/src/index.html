@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>九宫格切图</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <h1 class="title">九宫格切图</h1>
+      <p class="status" id="status" role="status">示例照片，选一张照片开始</p>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas class="preview" id="preview" width="720" height="720" aria-label="切图预览"></canvas>
+      <span class="badge" id="badge">示例</span>
+      <div class="stage-hint" id="stageHint">
+        <button type="button" class="btn btn-primary btn-lg" id="pickMain">选择照片</button>
+        <p class="hint-text">照片只在本机处理，不会上传</p>
+      </div>
+      <p class="drag-tip" id="dragTip">拖动照片调整位置</p>
+    </main>
+
+    <section class="panel" aria-label="切图设置">
+      <div class="row">
+        <span class="row-label">样式</span>
+        <div class="seg" id="layoutSeg">
+          <button type="button" class="seg-btn" data-layout="1x3">三宫格</button>
+          <button type="button" class="seg-btn" data-layout="2x2">四宫格</button>
+          <button type="button" class="seg-btn is-active" data-layout="3x3">九宫格</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">间隙</span>
+        <div class="seg" id="gapSeg">
+          <button type="button" class="seg-btn is-active" data-gap="0">无缝</button>
+          <button type="button" class="seg-btn" data-gap="12" data-bg="#ffffff">白细线</button>
+          <button type="button" class="seg-btn" data-gap="28" data-bg="#ffffff">白宽线</button>
+          <button type="button" class="seg-btn" data-gap="28" data-bg="#111111">黑宽线</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">画面</span>
+        <div class="seg" id="fitSeg">
+          <button type="button" class="seg-btn is-active" data-fit="cover">填满</button>
+          <button type="button" class="seg-btn" data-fit="blur">完整 · 模糊背景</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tiles" aria-label="切好的图片顺序">
+      <div class="tiles-row" id="tilesRow"></div>
+    </section>
+
+    <footer class="actions">
+      <button type="button" class="btn btn-ghost" id="pick">换一张</button>
+      <button type="button" class="btn btn-ghost" id="save">保存到相册</button>
+      <button type="button" class="btn btn-primary" id="post">发笔记</button>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="file" accept="image/*" hidden />
+  </div>
+
+  <script defer src="./js/grid.js"></script>
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
