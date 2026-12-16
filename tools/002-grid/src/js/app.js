@@ -116,12 +116,16 @@
     }
   }
 
-  /* 预览区按样式比例贴合，最大不超过扣除顶栏、设置面板、图片顺序和底部按钮后的剩余空间 */
+  /* 预览区按样式比例贴合，最大不超过扣除顶栏、设置面板、图片顺序和底部按钮后的剩余空间
+     （同时扣掉为小红书顶部按钮预留的留白，否则小屏手机上底部按钮会被顶出屏幕） */
   function layoutStage() {
     if (!state.image) return;
     var item = layoutInfo();
+    var appStyle = window.getComputedStyle(el.app);
+    var padTop = parseFloat(appStyle.paddingTop) || 0;
+    var padBottom = parseFloat(appStyle.paddingBottom) || 0;
     var availW = el.app.clientWidth - STAGE_MARGIN;
-    var availH = el.app.clientHeight - el.topbar.offsetHeight - el.panel.offsetHeight -
+    var availH = el.app.clientHeight - padTop - padBottom - el.topbar.offsetHeight - el.panel.offsetHeight -
       el.tiles.offsetHeight - el.actions.offsetHeight - STAGE_MARGIN - 6;
     if (availW <= 0 || availH <= 0) return;
     var ratio = item.cols / item.rows;

@@ -115,11 +115,16 @@
     render();
   }
 
-  /* 预览卡片贴合照片比例，最大不超过扣除顶栏、滤镜面板和底部按钮后的剩余空间 */
+  /* 预览卡片贴合照片比例，最大不超过扣除顶栏、滤镜面板和底部按钮后的剩余空间
+     （同时扣掉为小红书顶部按钮预留的留白，否则竖长图会把底部按钮顶出屏幕） */
   function layoutCanvas() {
     if (!state.srcData) return;
+    var appStyle = window.getComputedStyle(el.app);
+    var padTop = parseFloat(appStyle.paddingTop) || 0;
+    var padBottom = parseFloat(appStyle.paddingBottom) || 0;
     var availW = el.app.clientWidth - 24;
-    var availH = el.app.clientHeight - el.topbar.offsetHeight - el.panel.offsetHeight - el.actions.offsetHeight - 24;
+    var availH = el.app.clientHeight - padTop - padBottom -
+      el.topbar.offsetHeight - el.panel.offsetHeight - el.actions.offsetHeight - 24;
     if (availW <= 0 || availH <= 0) return;
     var scale = Math.min(availW / state.srcData.width, availH / state.srcData.height);
     var cssW = Math.max(1, Math.floor(state.srcData.width * scale));
