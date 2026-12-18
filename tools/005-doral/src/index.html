@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>多拉尔庄园 3D 漫游</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <!-- 3D 画布容器 -->
+  <div id="view" aria-label="多拉尔庄园三维场景"></div>
+
+  <!-- 不支持 3D 时的航拍图兜底 -->
+  <div id="fallback" hidden>
+    <img id="fallback-img" src="./assets/aerial-main.jpg" alt="多拉尔庄园航拍图" />
+    <p id="fallback-note">当前设备不支持 3D 渲染，已切换为航拍图浏览，仍可查看下方导览说明。</p>
+  </div>
+
+  <!-- 图形环境丢失提示 -->
+  <div id="lost" hidden>
+    <p>三维画面暂时中断了。</p>
+    <button type="button" id="btn-reload" class="btn primary">重新载入</button>
+  </div>
+
+  <!-- 顶部标题栏（JS 未执行时也能看到首屏内容） -->
+  <header id="top">
+    <div class="title-box panel-bg">
+      <h1>多拉尔庄园 · 3D 漫游</h1>
+      <p class="sub">Trump National Doral · Miami</p>
+      <p class="credit">影像 © Esri, Maxar, Earthstar Geographics · 轮廓 © Microsoft (ODbL)</p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="btn-info" class="btn ghost panel-bg" aria-pressed="false">资料</button>
+      <button type="button" id="btn-share" class="btn ghost panel-bg" hidden>分享</button>
+      <button type="button" id="btn-reward" class="btn ghost panel-bg" hidden>赞赏</button>
+    </div>
+  </header>
+
+  <!-- 导览卡片 -->
+  <section id="tour" class="panel-bg" hidden aria-live="polite">
+    <div class="tour-head">
+      <span id="tour-step" class="step">1 / 7</span>
+      <button type="button" id="btn-exit" class="btn ghost small">退出</button>
+    </div>
+    <h2 id="tour-title">全景俯瞰</h2>
+    <p id="tour-text">迈阿密西郊的多拉尔度假村，酒店主楼、泳池区和四座高尔夫球场连成一片。</p>
+    <div class="tour-foot">
+      <button type="button" id="btn-prev" class="btn ghost small">上一站</button>
+      <button type="button" id="btn-play" class="btn primary small">暂停</button>
+      <button type="button" id="btn-next" class="btn ghost small">下一站</button>
+    </div>
+  </section>
+
+  <!-- 底部操作栏 -->
+  <nav id="controls" aria-label="视角与显示">
+    <div class="row chips" id="chips">
+      <button type="button" class="chip on" data-view="0">全景</button>
+      <button type="button" class="chip" data-view="1">主楼</button>
+      <button type="button" class="chip" data-view="2">泳池</button>
+      <button type="button" class="chip" data-view="3">球场</button>
+      <button type="button" class="chip" data-view="4">沙坑</button>
+      <button type="button" class="chip" data-view="5">地面</button>
+      <button type="button" class="chip" data-view="6">俯瞰</button>
+    </div>
+    <div class="row actions">
+      <button type="button" id="btn-tour" class="btn primary">开始导览</button>
+      <button type="button" id="btn-labels" class="btn ghost on" aria-pressed="true">标注</button>
+      <button type="button" id="btn-trees" class="btn ghost on" aria-pressed="true">树木</button>
+      <button type="button" id="btn-shadow" class="btn ghost on" aria-pressed="true">阴影</button>
+    </div>
+  </nav>
+
+  <!-- 背景资料 -->
+  <aside id="info" class="panel-bg" hidden>
+    <h2>关于多拉尔度假村</h2>
+    <ul>
+      <li>2026 年 12 月 14—15 日，第 21 届 G20 领导人峰会在此举行。</li>
+      <li>度假村 1962 年开业，2012 年由特朗普集团收购并大规模翻新。</li>
+      <li>占地约 800 英亩，有 4 座 18 洞高尔夫球场，其中「蓝魔球场」最有名。</li>
+      <li>主楼为佛罗里达地中海风格：奶油白墙体、陶土色屋顶。</li>
+      <li>园区内有泳池群、网球场、棕榈林与景观水塘。</li>
+    </ul>
+    <p class="src">场景基于真实数据：航拍影像 © Esri, Maxar, Earthstar Geographics, GIS User Community；建筑轮廓 © Microsoft（ODbL）。楼体高度与树木为示意，非测绘数据。</p>
+    <button type="button" id="btn-info-close" class="btn ghost small">关闭</button>
+  </aside>
+
+  <p id="hint">单指拖动旋转 · 双指缩放 / 平移</p>
+
+  <!-- 载入提示 -->
+  <div id="loading">
+    <div class="ring"></div>
+    <p id="loading-text">正在载入航拍影像…</p>
+  </div>
+
+  <!-- 航拍底图（包内图片，JS 载入后作为纹理） -->
+  <img id="img-outer" src="./assets/aerial-outer.jpg" alt="" hidden />
+  <img id="img-main" src="./assets/aerial-main.jpg" alt="" hidden />
+  <img id="img-detail" src="./assets/aerial-detail.jpg" alt="" hidden />
+
+  <script src="./js/three.min.js"></script>
+  <script src="./js/xhs.js"></script>
+  <script src="./js/data.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

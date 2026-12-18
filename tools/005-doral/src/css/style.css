@@ -1,0 +1,311 @@
+/* 多拉尔庄园 3D 漫游 · 样式
+   基线：Chrome 61（Android 8.1 WebView）。不使用 flex gap / inset / min() / clamp()。
+   毛玻璃仅作增强，基线为半透明实色。 */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1524;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html { touch-action: manipulation; }
+
+button { font-family: inherit; color: inherit; }
+
+[hidden] { display: none !important; }
+
+/* ---------- 3D 画布 ---------- */
+#view { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+#view canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#view canvas:active { cursor: grabbing; }
+
+/* ---------- 通用按钮 ---------- */
+.btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  color: #eef2f8;
+  font-size: 13px;
+  line-height: 1;
+  padding: 9px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:active { opacity: 0.7; }
+.btn.small { font-size: 12px; padding: 8px 11px; }
+.btn.primary { background: #ffc45c; border-color: #ffc45c; color: #2a1c05; font-weight: 600; }
+.btn.ghost.on { background: rgba(255, 196, 92, 0.2); border-color: rgba(255, 196, 92, 0.6); color: #ffd48a; }
+
+.chip {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(12, 22, 38, 0.62);
+  color: #f1f4f9;
+  font-size: 12px;
+  line-height: 1;
+  padding: 8px 10px;
+  border-radius: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  margin-right: 7px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.chip:last-child { margin-right: 0; }
+.chip.on { background: rgba(255, 196, 92, 0.22); border-color: rgba(255, 196, 92, 0.65); color: #ffd48a; }
+
+/* ---------- 面板通用（基线半透明，模糊为增强） ---------- */
+.panel-bg { background: rgba(12, 22, 38, 0.84); }
+@supports ((-webkit-backdrop-filter: blur(12px)) or (backdrop-filter: blur(12px))) {
+  .panel-bg {
+    background: rgba(12, 22, 38, 0.7);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+}
+
+/* ---------- 顶部标题栏 ---------- */
+#top {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  -webkit-box-align: start;
+  -ms-flex-align: start;
+  align-items: flex-start;
+  -webkit-box-pack: justify;
+  -ms-flex-pack: justify;
+  justify-content: space-between;
+  padding: 10px 12px 0 12px;
+  padding-top: 10px;
+  padding-top: var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 10px)));
+  pointer-events: none;
+}
+#top > * { pointer-events: auto; }
+.title-box {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 9px 12px;
+  max-width: 62%;
+  min-width: 0;
+}
+.title-box h1 { font-size: 15px; font-weight: 600; letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title-box .sub { margin-top: 4px; font-size: 10px; color: rgba(255, 255, 255, 0.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title-box .credit { margin-top: 3px; font-size: 9px; line-height: 1.35; color: rgba(255, 255, 255, 0.62); }
+.top-actions { display: flex; -ms-flex-wrap: wrap; flex-wrap: wrap; -webkit-box-pack: end; -ms-flex-pack: end; justify-content: flex-end; max-width: 36%; }
+.top-actions .btn { margin-left: 6px; margin-bottom: 6px; }
+
+/* ---------- 底部操作栏 ---------- */
+#controls {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 10px 12px 10px 12px;
+  padding-bottom: 10px;
+  padding-bottom: calc(10px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  background: linear-gradient(to top, rgba(8, 16, 28, 0.78), rgba(8, 16, 28, 0));
+}
+#controls .row { display: flex; -webkit-box-align: center; -ms-flex-align: center; align-items: center; }
+#controls .chips {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 9px;
+  scrollbar-width: none;
+}
+#controls .chips::-webkit-scrollbar { display: none; }
+#controls .actions { -ms-flex-wrap: wrap; flex-wrap: wrap; }
+#controls .actions .btn { margin-right: 7px; margin-bottom: 4px; }
+
+/* ---------- 导览卡片 ---------- */
+#tour {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 128px;
+  bottom: calc(128px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  z-index: 21;
+  max-width: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.tour-head { display: flex; -webkit-box-align: center; -ms-flex-align: center; align-items: center; -webkit-box-pack: justify; -ms-flex-pack: justify; justify-content: space-between; }
+.tour-head .step { font-size: 11px; color: #ffd48a; letter-spacing: 1px; }
+#tour h2 { margin-top: 4px; font-size: 16px; font-weight: 600; }
+#tour p { margin-top: 6px; font-size: 13px; line-height: 1.6; color: rgba(255, 255, 255, 0.86); min-height: 42px; }
+.tour-foot { margin-top: 10px; display: flex; -webkit-box-align: center; -ms-flex-align: center; align-items: center; }
+.tour-foot .btn { margin-right: 7px; }
+.tour-foot .btn:last-child { margin-right: 0; }
+
+/* ---------- 资料面板 ---------- */
+#info {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: 96px;
+  top: calc(var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 10px))) + 96px);
+  z-index: 22;
+  max-width: 420px;
+  max-height: 56%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+#info h2 { font-size: 14px; color: #ffd48a; font-weight: 600; margin-bottom: 8px; }
+#info ul { list-style: none; }
+#info li { position: relative; padding-left: 12px; font-size: 12px; line-height: 1.65; color: rgba(255, 255, 255, 0.86); margin-bottom: 6px; }
+#info li::before { content: ""; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: #ffc45c; }
+#info .src { margin: 8px 0 10px; font-size: 10px; line-height: 1.6; color: rgba(255, 255, 255, 0.5); }
+
+/* ---------- 场景标注 ---------- */
+.hotspot {
+  position: fixed;
+  z-index: 10;
+  -webkit-transform: translate(-50%, -100%);
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(10, 20, 34, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 4px 9px;
+  border-radius: 14px;
+  opacity: 0;
+  -webkit-transition: opacity 0.25s;
+  transition: opacity 0.25s;
+}
+.hotspot::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 1px;
+  height: 9px;
+  background: linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0));
+}
+.hotspot.show { opacity: 1; }
+
+/* ---------- 版权与提示 ---------- */
+#credit, #hint {
+  position: fixed;
+  z-index: 15;
+  left: 12px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+#credit { display: none; }
+#hint { display: none; }
+
+/* ---------- 载入 / 兜底 / 丢失 ---------- */
+#loading {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 50;
+  background: #0b1524;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-transition: opacity 0.5s;
+  transition: opacity 0.5s;
+}
+#loading.fade { opacity: 0; pointer-events: none; }
+#loading .ring {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 196, 92, 0.22);
+  border-top-color: #ffc45c;
+  -webkit-animation: spin 1s linear infinite;
+  animation: spin 1s linear infinite;
+}
+#loading p { margin-top: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.55); letter-spacing: 1px; }
+@-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); transform: rotate(360deg); } }
+@keyframes spin { to { -webkit-transform: rotate(360deg); transform: rotate(360deg); } }
+
+#fallback { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 5; background: #0b1524; }
+#fallback img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 55% 60%; }
+#fallback-note {
+  position: absolute;
+  left: 12px; right: 12px;
+  top: 108px;
+  top: calc(var(--content-top, var(--safe-area-inset-top, env(safe-area-inset-top, 10px))) + 108px);
+  font-size: 12px;
+  line-height: 1.6;
+  color: #ffd48a;
+  background: rgba(10, 20, 34, 0.72);
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+
+#lost {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 45;
+  background: rgba(11, 21, 36, 0.9);
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-box-direction: normal;
+  -ms-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+}
+#lost p { font-size: 14px; margin-bottom: 14px; color: rgba(255, 255, 255, 0.85); }
+
+/* ---------- 宽屏（PC 模拟器 / 平板横屏） ---------- */
+@media (min-width: 760px) {
+  #top { padding-left: 18px; padding-right: 18px; }
+  .title-box { max-width: 420px; padding: 12px 16px; }
+  .title-box h1 { font-size: 18px; }
+  .title-box .sub { font-size: 12px; }
+  .top-actions { max-width: none; }
+  #controls { left: 50%; right: auto; width: 720px; margin-left: -360px; padding-left: 0; padding-right: 0; }
+  #tour { bottom: 132px; }
+  #info { left: 18px; right: auto; top: 108px; width: 360px; }
+  #credit { left: 18px; }
+  #hint { display: block; right: 18px; left: auto; bottom: 16px; font-size: 11px; }
+}
+
+@media (min-width: 760px) and (max-width: 1299px) {
+  #hint { display: none; }
+}
+
+/* 矮屏：导览卡片更紧凑 */
+@media (max-height: 520px) {
+  #tour p { min-height: 0; font-size: 12px; }
+  #tour { bottom: 84px; }
+  .title-box .sub { display: none; }
+}
