@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>证件照换底色</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="title-row">
+        <h1 class="title">证件照换底色</h1>
+        <button type="button" class="btn-mini" id="btnReward" hidden>赞赏</button>
+      </div>
+      <p class="status" id="status" role="status">示例照片，先换个底色看看</p>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas class="preview" id="preview" aria-label="证件照预览"></canvas>
+      <div class="guides" id="guides" aria-hidden="true">
+        <span class="g-line g-top"><i>头顶线</i></span>
+        <span class="g-line g-chin"><i>下巴线</i></span>
+        <span class="g-line g-v"></span>
+      </div>
+      <span class="badge" id="badge">示例</span>
+      <div class="stage-hint" id="stageHint">
+        <button type="button" class="btn btn-primary btn-lg" id="pickMain">选择照片</button>
+        <p class="hint-text">照片只在本机处理，不会上传</p>
+      </div>
+      <p class="drag-tip" id="dragTip">拖动照片，让头顶贴住上方参考线</p>
+    </main>
+
+    <section class="panel" aria-label="证件照设置">
+      <div class="row">
+        <span class="row-label">尺寸</span>
+        <div class="seg seg-scroll" id="sizeSeg" role="group" aria-label="尺寸"></div>
+      </div>
+      <div class="row">
+        <span class="row-label">底色</span>
+        <div class="seg" id="colorSeg" role="group" aria-label="底色"></div>
+      </div>
+      <div class="row slider-row">
+        <span class="row-label">缩放</span>
+        <input type="range" id="zoom" min="100" max="260" step="2" value="100" aria-label="缩放" />
+        <span class="val" id="zoomVal">1.0×</span>
+      </div>
+      <div class="row slider-row" id="tolRow">
+        <span class="row-label">容差</span>
+        <input type="range" id="tol" min="4" max="80" step="1" value="26" aria-label="背景容差" />
+        <span class="val" id="tolVal">26</span>
+      </div>
+      <div class="row tools-row" id="toolRow">
+        <span class="row-label">修边</span>
+        <div class="seg" id="toolSeg" role="group" aria-label="修边工具">
+          <button type="button" class="seg-btn is-active" data-tool="move">拖动</button>
+          <button type="button" class="seg-btn" data-tool="erase">擦掉</button>
+          <button type="button" class="seg-btn" data-tool="restore">补回</button>
+        </div>
+        <button type="button" class="btn-mini ghost" id="btnReset" aria-label="重置修边">重置</button>
+      </div>
+    </section>
+
+    <footer class="actions">
+      <button type="button" class="btn btn-ghost" id="pick">换一张</button>
+      <button type="button" class="btn btn-ghost" id="save">存相册</button>
+      <button type="button" class="btn btn-primary" id="post">发笔记</button>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="file" accept="image/*" hidden />
+  </div>
+
+  <script defer src="./js/engine.js"></script>
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
