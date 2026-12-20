@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>超能爆发特效</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="title-row">
+        <h1 class="title">超能爆发特效</h1>
+        <button type="button" class="btn-mini" id="btnReward" hidden>赞赏</button>
+      </div>
+      <p class="status" id="status" role="status">示例照片，先选一个能量形态看看</p>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas class="preview" id="preview" aria-label="特效预览"></canvas>
+      <span class="badge" id="badge">示例</span>
+      <button type="button" class="play" id="btnPlay" aria-label="暂停动效">暂停</button>
+      <div class="stage-hint" id="stageHint">
+        <button type="button" class="btn btn-primary btn-lg" id="pickMain">选择照片</button>
+        <p class="hint-text">照片只在本机处理，不会上传</p>
+      </div>
+      <p class="drag-tip" id="dragTip">拖动照片调整位置</p>
+    </main>
+
+    <section class="panel" aria-label="特效设置">
+      <div class="row">
+        <span class="row-label">能量</span>
+        <div class="seg" id="modeSeg" role="group" aria-label="能量形态"></div>
+      </div>
+      <div class="row slider-row">
+        <span class="row-label">强度</span>
+        <input type="range" id="power" min="0" max="100" step="1" value="80" aria-label="特效强度" />
+        <span class="val" id="powerVal">80</span>
+      </div>
+      <div class="row slider-row">
+        <span class="row-label">缩放</span>
+        <input type="range" id="zoom" min="100" max="240" step="2" value="100" aria-label="照片缩放" />
+        <span class="val" id="zoomVal">1.0×</span>
+      </div>
+      <div class="row tools-row">
+        <span class="row-label">工具</span>
+        <div class="seg" id="toolSeg" role="group" aria-label="工具">
+          <button type="button" class="seg-btn is-active" data-tool="move">拖动</button>
+          <button type="button" class="seg-btn" data-tool="protect">保护</button>
+        </div>
+        <button type="button" class="btn-mini ghost" id="btnReseed">换一批</button>
+        <button type="button" class="btn-mini ghost is-on" id="btnFace">护脸</button>
+        <button type="button" class="btn-mini ghost is-on" id="btnCut">抠图</button>
+      </div>
+      <div class="row">
+        <span class="row-label">字幕</span>
+        <input type="text" class="caption" id="caption" maxlength="18" value="这一刻，能量觉醒"
+               aria-label="电影字幕" placeholder="输入一行字幕" />
+        <button type="button" class="btn-mini ghost is-on" id="btnBars">黑边</button>
+      </div>
+    </section>
+
+    <footer class="actions">
+      <button type="button" class="btn btn-ghost" id="pick">换一张</button>
+      <button type="button" class="btn btn-ghost" id="save">存相册</button>
+      <button type="button" class="btn btn-primary" id="post">发笔记</button>
+    </footer>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input type="file" id="file" accept="image/*" hidden />
+  </div>
+
+  <script defer src="./js/engine.js"></script>
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
