@@ -5,7 +5,7 @@ import zipfile
 
 TOOL = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(TOOL, "src")
-OUT = os.path.join(TOOL, "dist", "minitool-008-sentenceviz-1.0.0.zip")
+OUT = os.path.join(TOOL, "dist", "minitool-008-sentenceviz-1.0.1.zip")
 ALLOWED = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".woff", ".woff2", ".json"}
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)

@@ -10,10 +10,7 @@
 <body>
   <div class="app" id="app">
     <header class="topbar">
-      <div class="title-row">
-        <h1 class="title">一句话出图</h1>
-        <button type="button" class="btn-mini" id="btnReward" hidden>赞赏</button>
-      </div>
+      <h1 class="title">一句话出图</h1>
       <p class="subtitle">写一句话，生成图表或 3D 场景</p>
     </header>
 
@@ -28,8 +25,15 @@
                 placeholder="例如：2024 年各月奶茶消费，1 月 120、2 月 200、3 月 160"></textarea>
       <div class="input-actions">
         <span class="ai-state" id="aiState" role="status">正在检测 AI 能力…</span>
+        <button type="button" class="btn-voice" id="btnVoice" aria-label="语音输入" aria-pressed="false">
+          <svg class="voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="currentColor" />
+            <path d="M5.5 11.5a.75.75 0 0 1 1.5 0 5 5 0 0 0 10 0 .75.75 0 0 1 1.5 0 6.5 6.5 0 0 1-5.75 6.46V20h2.5a.75.75 0 0 1 0 1.5h-7a.75.75 0 0 1 0-1.5h2.5v-2.04A6.5 6.5 0 0 1 5.5 11.5z" fill="currentColor" />
+          </svg>
+        </button>
         <button type="button" class="btn btn-primary" id="btnGenerate">生成</button>
       </div>
+      <p class="voice-tip" id="voiceTip" hidden></p>
       <div class="chips" id="examples" aria-label="示例句子">
         <button type="button" class="chip" data-mode="chart">各月奶茶消费，1 月 120、2 月 200、3 月 160</button>
         <button type="button" class="chip" data-mode="chart">我一周七天的运动时长，饼图</button>
@@ -105,6 +109,10 @@
       <button type="button" class="btn btn-ghost" id="btnPost" disabled>发笔记</button>
       <button type="button" class="btn btn-primary" id="btnAgain" disabled>换一换</button>
     </footer>
+
+    <div class="reward-row">
+      <button type="button" class="btn-text" id="btnReward" hidden>觉得好用？赞赏支持一下</button>
+    </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

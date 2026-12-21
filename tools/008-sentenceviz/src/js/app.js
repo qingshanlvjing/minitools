@@ -249,6 +249,169 @@
     }
   }
 
+  /* ---------- 语音输入 ---------- */
+
+  var voice = {
+    supported: false,
+    recognition: null,
+    listening: false,
+    failed: false
+  };
+
+  var VOICE_FALLBACK = '可点键盘上的麦克风图标，用输入法语音输入';
+  var VOICE_START_TIMEOUT = 2500;
+  var voiceStartTimer = 0;
+
+  function clearVoiceWatchdog() {
+    if (voiceStartTimer) {
+      clearTimeout(voiceStartTimer);
+      voiceStartTimer = 0;
+    }
+  }
+
+  function startVoiceWatchdog() {
+    clearVoiceWatchdog();
+    voiceStartTimer = setTimeout(function () {
+      voiceStartTimer = 0;
+      if (voice.listening) return;
+      // 部分环境 start() 后既不开始也不报错，按不支持处理，避免按钮点了没反应
+      voice.failed = true;
+      try {
+        if (voice.recognition && typeof voice.recognition.abort === 'function') {
+          voice.recognition.abort();
+        }
+      } catch (error) {
+        /* 忽略 */
+      }
+      setRecording(false);
+      setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
+    }, VOICE_START_TIMEOUT);
+  }
+
+  function setVoiceTip(text) {
+    if (!text) {
+      el.voiceTip.hidden = true;
+      el.voiceTip.textContent = '';
+      return;
+    }
+    el.voiceTip.textContent = text;
+    el.voiceTip.hidden = false;
+  }
+
+  function setRecording(on) {
+    voice.listening = on;
+    el.btnVoice.classList.toggle('is-recording', on);
+    el.btnVoice.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function appendTranscript(text) {
+    if (!text) return;
+    var max = Number(el.prompt.getAttribute('maxlength')) || 200;
+    var next = el.prompt.value + text;
+    el.prompt.value = next.length > max ? next.slice(0, max) : next;
+  }
+
+  function stopVoice() {
+    if (!voice.listening || !voice.recognition) return;
+    try {
+      voice.recognition.stop();
+    } catch (error) {
+      setRecording(false);
+    }
+  }
+
+  function initVoice() {
+    var Ctor = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!Ctor) {
+      voice.supported = false;
+      return;
+    }
+    var recognition;
+    try {
+      recognition = new Ctor();
+    } catch (error) {
+      voice.supported = false;
+      return;
+    }
+    recognition.lang = 'zh-CN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = function () {
+      clearVoiceWatchdog();
+      setRecording(true);
+      setVoiceTip('正在聆听，请说话…');
+    };
+
+    recognition.onresult = function (event) {
+      var finalText = '';
+      var interimText = '';
+      for (var i = event.resultIndex; i < event.results.length; i++) {
+        var piece = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalText += piece;
+        } else {
+          interimText += piece;
+        }
+      }
+      if (finalText) {
+        appendTranscript(finalText);
+        setVoiceTip('');
+      } else if (interimText) {
+        setVoiceTip('识别中：' + interimText);
+      }
+    };
+
+    recognition.onerror = function (event) {
+      var code = event && event.error ? event.error : '';
+      clearVoiceWatchdog();
+      setRecording(false);
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        voice.failed = true;
+        setVoiceTip('未获得麦克风权限，' + VOICE_FALLBACK);
+      } else if (code === 'no-speech') {
+        setVoiceTip('没有听到声音，再点一次试试');
+      } else if (code === 'aborted') {
+        setVoiceTip('');
+      } else {
+        voice.failed = true;
+        setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
+      }
+    };
+
+    recognition.onend = function () {
+      clearVoiceWatchdog();
+      setRecording(false);
+      if (el.voiceTip.textContent.indexOf('正在聆听') === 0 ||
+        el.voiceTip.textContent.indexOf('识别中') === 0) {
+        setVoiceTip('');
+      }
+    };
+
+    voice.supported = true;
+    voice.recognition = recognition;
+  }
+
+  function toggleVoice() {
+    if (!voice.supported || !voice.recognition || voice.failed) {
+      setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
+      el.prompt.focus();
+      return;
+    }
+    if (voice.listening) {
+      stopVoice();
+      return;
+    }
+    try {
+      voice.recognition.start();
+      startVoiceWatchdog();
+    } catch (error) {
+      setRecording(false);
+      setVoiceTip('语音识别启动失败，' + VOICE_FALLBACK);
+    }
+  }
+
   /* ---------- 生成 ---------- */
 
   function generate(isVariant) {
@@ -259,6 +422,7 @@
     }
     if (state.busy) return;
 
+    stopVoice();
     state.busy = true;
     state.sentence = sentence;
     state.variant = isVariant ? state.variant + 1 : 0;
@@ -576,6 +740,7 @@
     el.btnGenerate.addEventListener('click', function () {
       generate(false);
     });
+    el.btnVoice.addEventListener('click', toggleVoice);
     el.btnAgain.addEventListener('click', function () {
       generate(true);
     });
@@ -694,6 +859,8 @@
       prompt: byId('prompt'),
       aiState: byId('aiState'),
       btnGenerate: byId('btnGenerate'),
+      btnVoice: byId('btnVoice'),
+      voiceTip: byId('voiceTip'),
       examples: byId('examples'),
       stageBox: byId('stageBox'),
       empty: byId('empty'),
@@ -736,6 +903,7 @@
     bindEvents();
     setMode('chart');
     startSizeWatch();
+    initVoice();
 
     if (SV.xhs.aiAvailable()) {
       state.aiState = 'ready';

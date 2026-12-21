@@ -72,6 +72,53 @@ body {
   color: #8a8f99;
 }
 
+/* 语音输入按钮：圆形，放在输入区操作行内，不占用页面右上角 */
+.btn-voice {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin-right: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 19px;
+  background: #fff;
+  color: #5b616b;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.btn-voice:active {
+  opacity: 0.7;
+}
+
+.btn-voice.is-recording {
+  border-color: #ff2442;
+  background: #ffe9ec;
+  color: #ff2442;
+  -webkit-animation: voice-pulse 1.2s ease-in-out infinite;
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+
+.voice-icon {
+  display: block;
+  margin: 0 auto;
+}
+
+@-webkit-keyframes voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 36, 66, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 36, 66, 0); }
+}
+
+@keyframes voice-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 36, 66, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(255, 36, 66, 0); }
+}
+
+.voice-tip {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #8a8f99;
+}
+
 /* 按钮 */
 .btn {
   height: 38px;
@@ -437,6 +484,27 @@ body {
 
 .actions .btn + .btn {
   margin-left: 8px;
+}
+
+/* 底部赞赏入口：低调的文字按钮，不占用页面右上角 */
+.reward-row {
+  margin-top: 12px;
+  text-align: center;
+}
+
+.btn-text {
+  padding: 6px 10px;
+  border: 0;
+  background: transparent;
+  color: #8a8f99;
+  font-size: 12px;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.btn-text:active {
+  opacity: 0.7;
 }
 
 /* 提示条：放在顶部，避免遮挡下方的调整面板和底部按钮 */
