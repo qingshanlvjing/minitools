@@ -639,23 +639,6 @@
     return SV.chart.exportPng(state.spec);
   }
 
-  function saveImage() {
-    var url = currentImage();
-    if (!url) {
-      toast('导出失败，请重试');
-      return;
-    }
-    SV.xhs.saveImage(url).then(function (res) {
-      if (res.ok) {
-        toast('已保存到相册');
-      } else if (res.code === 'UNSUPPORTED') {
-        toast('需在小红书 App 内打开才能保存');
-      } else {
-        toast('保存失败，请检查相册权限');
-      }
-    });
-  }
-
   function postNote() {
     var url = currentImage();
     if (!url) {
@@ -835,7 +818,31 @@
     el.btnAgain.addEventListener('click', function () {
       generate(true);
     });
-    el.btnSave.addEventListener('click', saveImage);
+    // 相册写入必须直接发生在点击回调里（平台安全检测的要求），所以不抽成独立函数
+    el.btnSave.addEventListener('click', function () {
+      var url = currentImage();
+      if (!url) {
+        toast('导出失败，请重试');
+        return;
+      }
+      var mt = SV.xhs.bridge();
+      if (!mt || typeof mt.saveImageToPhotosAlbum !== 'function') {
+        toast('需在小红书 App 内打开才能保存');
+        return;
+      }
+      var pending;
+      try {
+        pending = mt.saveImageToPhotosAlbum({ filePath: url });
+      } catch (error) {
+        toast('保存失败，请检查相册权限');
+        return;
+      }
+      Promise.resolve(pending).then(function () {
+        toast('已保存到相册');
+      }, function () {
+        toast('保存失败，请检查相册权限');
+      });
+    });
     el.btnPost.addEventListener('click', postNote);
 
     el.prompt.addEventListener('keydown', function (event) {

@@ -323,18 +323,10 @@
     });
   }
 
-  function saveImage(dataUrl) {
-    var mt = miniTool();
-    if (!mt || typeof mt.saveImageToPhotosAlbum !== 'function') {
-      return Promise.resolve({ ok: false, code: 'UNSUPPORTED' });
-    }
-    return toFilePath(dataUrl).then(function (filePath) {
-      return Promise.resolve(mt.saveImageToPhotosAlbum({ filePath: filePath })).then(function () {
-        return { ok: true };
-      }, function (error) {
-        return { ok: false, code: 'SAVE_FAILED', detail: errorText(error) };
-      });
-    });
+  /* 相册写入（saveImageToPhotosAlbum）必须由页面在点击回调里直接发起，
+     所以这里只提供 bridge()，不在本文件里调用，避免平台安全检测判定“无用户手势写入相册”。 */
+  function bridge() {
+    return miniTool();
   }
 
   function postNote(options) {
@@ -391,7 +383,7 @@
     cloudQuery: cloudQuery,
     cloudUpdate: cloudUpdate,
     cloudRemove: cloudRemove,
-    saveImage: saveImage,
+    bridge: bridge,
     postNote: postNote,
     reward: reward,
     rewardSupported: rewardSupported
