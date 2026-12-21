@@ -39,11 +39,15 @@
     };
   }
 
-  function buildOption(spec) {
+  function buildOption(spec, forExport) {
     var type = spec.chartType;
     var categories = spec.categories;
     var series = spec.series;
     var unit = spec.unit ? ' ' + spec.unit : '';
+    var subLines = [];
+    if (spec.note) subLines.push(spec.note);
+    if (forExport && spec.insight) subLines.push('结论：' + spec.insight);
+    var headLines = subLines.length;
     var i;
 
     var option = {
@@ -53,7 +57,7 @@
       animationDuration: 450,
       title: {
         text: spec.title,
-        subtext: spec.note || '',
+        subtext: subLines.join('\n'),
         left: 'center',
         top: 10,
         itemGap: 4,
@@ -134,7 +138,7 @@
       option.series = [{
         type: 'funnel',
         left: '8%',
-        top: spec.note ? 76 : 62,
+        top: headLines >= 2 ? 92 : (headLines === 1 ? 76 : 62),
         bottom: 40,
         width: '84%',
         sort: 'descending',
@@ -181,26 +185,27 @@
     }
 
     var hasLegend = series.length > 1;
+    var isHBar = type === 'hbar';
     option.grid = {
       left: 10,
-      right: 14,
-      top: spec.note ? 80 : 64,
-      bottom: hasLegend ? 46 : (categories.length > 6 ? 34 : 22),
+      right: isHBar ? 28 : 14,
+      top: headLines >= 2 ? 96 : (headLines === 1 ? 80 : 64),
+      bottom: hasLegend ? 46 : (!isHBar && categories.length > 6 ? 34 : 22),
       containLabel: true
     };
-    option.xAxis = {
+    var categoryAxis = {
       type: 'category',
       data: categories,
       axisLine: { lineStyle: { color: '#e5e7eb' } },
       axisTick: { show: false },
       axisLabel: {
         interval: 0,
-        rotate: categories.length > 6 ? 30 : 0,
+        rotate: !isHBar && categories.length > 6 ? 30 : 0,
         fontSize: 11,
         color: '#5b616b'
       }
     };
-    option.yAxis = {
+    var valueAxis = {
       type: 'value',
       name: spec.unit || '',
       nameTextStyle: { fontSize: 11, color: '#8a8f99' },
@@ -209,6 +214,14 @@
       splitLine: { lineStyle: { color: '#f0f1f4' } },
       axisLabel: { fontSize: 11, color: '#8a8f99' }
     };
+    if (isHBar) {
+      categoryAxis.inverse = true;
+      option.yAxis = categoryAxis;
+      option.xAxis = valueAxis;
+    } else {
+      option.xAxis = categoryAxis;
+      option.yAxis = valueAxis;
+    }
     if (hasLegend) option.legend = legendStyle();
     option.tooltip.valueFormatter = function (current) {
       return current + unit;
@@ -236,19 +249,39 @@
           itemStyle: { opacity: 0.85 }
         });
       } else {
-        option.series.push({
+        var bar = {
           name: item.name,
           type: 'bar',
           data: item.values,
-          barMaxWidth: 30,
-          itemStyle: { borderRadius: [6, 6, 0, 0] },
-          label: {
+          barMaxWidth: 30
+        };
+        if (type === 'stack') {
+          bar.stack = 'total';
+          bar.itemStyle = { borderColor: '#ffffff', borderWidth: 1 };
+          bar.label = {
+            show: categories.length <= 8,
+            position: 'inside',
+            fontSize: 10,
+            color: '#ffffff'
+          };
+        } else if (isHBar) {
+          bar.itemStyle = { borderRadius: [0, 6, 6, 0] };
+          bar.label = {
+            show: true,
+            position: 'right',
+            fontSize: 10,
+            color: '#5b616b'
+          };
+        } else {
+          bar.itemStyle = { borderRadius: [6, 6, 0, 0] };
+          bar.label = {
             show: categories.length <= 8,
             position: 'top',
             fontSize: 10,
             color: '#5b616b'
-          }
-        });
+          };
+        }
+        option.series.push(bar);
       }
     }
     return option;
@@ -285,7 +318,7 @@
     var url = null;
     try {
       temp = global.echarts.init(host, null, { renderer: 'canvas' });
-      var option = buildOption(spec);
+      var option = buildOption(spec, true);
       option.animation = false;
       temp.setOption(option, true);
       url = temp.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: '#ffffff' });

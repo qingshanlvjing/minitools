@@ -8,7 +8,7 @@
 
   var SV = global.SV = global.SV || {};
 
-  var CHART_TYPES = ['bar', 'line', 'pie', 'radar', 'scatter', 'funnel', 'gauge'];
+  var CHART_TYPES = ['bar', 'hbar', 'stack', 'line', 'pie', 'radar', 'scatter', 'funnel', 'gauge'];
   var SINGLE_SERIES_TYPES = ['pie', 'funnel', 'gauge'];
   var SHAPES = ['cube', 'sphere', 'cone', 'cylinder', 'torus', 'capsule', 'plane', 'ring'];
   var MOTIONS = ['spin', 'float', 'orbit', 'bounce', 'none'];
@@ -18,14 +18,32 @@
   var CHART_SYSTEM = [
     '你是数据可视化助手。用户用一句话描述想要的图表，你只输出一个 JSON 对象，不要输出解释、代码块或多余文字。',
     'JSON 字段：',
-    '- chartType：只能是 bar、line、pie、radar、scatter、funnel、gauge 之一',
+    '- chartType：只能是 bar、hbar、stack、line、pie、radar、scatter、funnel、gauge 之一',
     '- title：图表标题，不超过 16 个字',
     '- unit：数值单位，没有就填空字符串',
     '- categories：类别名称数组，2 到 12 个',
     '- series：数组，1 到 3 个对象，每个对象含 name（系列名）和 values（数字数组，长度必须与 categories 完全相同）',
     '- note：一句话说明数据来源，不超过 30 个字',
-    '规则：用户给出了具体数据就必须原样使用；用户没有给数据时按常识生成合理的示例数据，并在 note 里写明“示例数据”。',
-    '饼图、漏斗、仪表只输出 1 个系列。只输出 JSON。'
+    '- insight：一句话结论，不超过 30 个字，只能引用数据里出现过的数字',
+    '选图规则：',
+    '- 比较几个类别的大小 → bar；类别名称较长时 → hbar',
+    '- 随时间变化的趋势 → line',
+    '- 多个主体随时间变化、想同时看总量和构成 → stack',
+    '- 占比、构成、份额 → pie（unit 填 %）',
+    '- 多个维度的评分或能力对比 → radar',
+    '- 两个变量是否相关 → scatter',
+    '- 流程、转化、逐级递减 → funnel',
+    '- 单个指标的完成度 → gauge（categories 只放 1 个，series 只放 1 个）',
+    '数据规则：',
+    '- 用户给出了具体数字就必须原样使用，不要改写、四舍五入或补全',
+    '- 用户只给了一部分数字时，其余按常识补齐，并在 note 里写明哪些是补的',
+    '- 用户完全没给数字时，生成合理的示例数据，并在 note 里写明“示例数据”',
+    '- 用户提到多个主体（例如“我和室友”）时输出多个系列，name 用主体名',
+    '- 类别顺序跟随用户描述的顺序；用户要求排名时按数值从大到小排列',
+    '- 饼图、漏斗、仪表只输出 1 个系列',
+    '格式示例（只示范字段和写法，不要照抄其中的数据）：',
+    '{"chartType":"bar","title":"各月奶茶消费","unit":"元","categories":["1月","2月","3月"],"series":[{"name":"消费","values":[120,200,160]}],"note":"数据来自你的描述","insight":"2月最高，是1月的1.7倍"}',
+    '只输出 JSON。'
   ].join('\n');
 
   var SCENE_SYSTEM = [
@@ -39,14 +57,41 @@
     '所有物体的 count 之和不超过 40。只输出 JSON。'
   ].join('\n');
 
-  function buildMessages(mode, sentence, variant) {
+  function describePrev(mode, spec) {
+    if (!spec) return '';
+    if (mode === 'scene') {
+      var shapes = (spec.objects || []).map(function (object) {
+        return object.shape + '×' + object.count;
+      }).join('、');
+      return '上一次的场景是「' + (spec.title || '') + '」，物体：' + shapes;
+    }
+    return '上一次的图表是「' + (spec.title || '') + '」，类型 ' + spec.chartType +
+      '，类别 ' + (spec.categories || []).join('、');
+  }
+
+  function buildMessages(mode, sentence, variant, prevSpec) {
     var user = sentence;
     if (variant > 0) {
-      user += '\n（请换一个不同的版本，数据或造型与上一次不同）';
+      var prev = describePrev(mode, prevSpec);
+      user += '\n（请换一个明显不同的版本' + (prev ? '。' + prev + '，这次换一个类型或换一个数据视角' : '') + '，不要重复上一次的内容）';
     }
     return [
       { role: 'system', content: mode === 'scene' ? SCENE_SYSTEM : CHART_SYSTEM },
       { role: 'user', content: user }
+    ];
+  }
+
+  function buildRepairMessages(mode, sentence) {
+    var base = mode === 'scene' ? SCENE_SYSTEM : CHART_SYSTEM;
+    return [
+      {
+        role: 'system',
+        content: base + '\n重要：上一次输出不是合法的 JSON 或字段不完整。现在只输出一个合法的 JSON 对象，不要任何解释、前后缀或代码块标记。'
+      },
+      {
+        role: 'user',
+        content: sentence + '\n（重新输出：values 必须是纯数字数组，长度必须与 categories 完全相同）'
+      }
     ];
   }
 
@@ -168,6 +213,7 @@
       categories: categories,
       series: series,
       note: cleanText(data.note, 30, ''),
+      insight: cleanText(data.insight, 30, ''),
       source: source === 'local' ? 'local' : 'ai'
     };
   }
@@ -233,6 +279,7 @@
         height: clampNumber(camera.height, -2, 6, 2)
       },
       note: cleanText(data.note, 30, ''),
+      insight: '',
       source: source === 'local' ? 'local' : 'ai'
     };
   }
@@ -241,10 +288,52 @@
     return mode === 'scene' ? sanitizeScene(raw, source) : sanitizeChart(raw, source);
   }
 
+  /* ---------- 校验：模型输出是否真的可用 ---------- */
+
+  function rawProblem(mode, json) {
+    if (!json || typeof json !== 'object') return 'not-object';
+    if (mode === 'scene') {
+      return Array.isArray(json.objects) && json.objects.length ? '' : 'objects';
+    }
+    var categories = json.categories;
+    var series = json.series;
+    if (!Array.isArray(categories) || categories.length < 2) return 'categories';
+    if (!Array.isArray(series) || !series.length) return 'series';
+    for (var s = 0; s < series.length; s++) {
+      var item = series[s];
+      if (!item || typeof item !== 'object' || !Array.isArray(item.values)) return 'values';
+      if (item.values.length !== categories.length) return 'length';
+      for (var i = 0; i < item.values.length; i++) {
+        var value = item.values[i];
+        if (typeof value === 'boolean' || value === null || value === '') return 'nan';
+        if (!isFinite(Number(value))) return 'nan';
+      }
+    }
+    return '';
+  }
+
+  function hasRealValue(spec) {
+    for (var s = 0; s < spec.series.length; s++) {
+      var values = spec.series[s].values;
+      for (var i = 0; i < values.length; i++) {
+        if (values[i] !== 0) return true;
+      }
+    }
+    return false;
+  }
+
+  /*
+   * 返回 { spec, problem }：problem 为空表示可用。
+   * 结构不合规（缺字段、长度对不上、不是数字）时不做静默修补，交给调用方重试或退回本地规则。
+   */
   function parseSpec(mode, text) {
     var json = extractJson(text);
-    if (!json) return null;
-    return sanitize(mode, json, 'ai');
+    if (!json) return { spec: null, problem: 'json' };
+    var problem = rawProblem(mode, json);
+    if (problem) return { spec: null, problem: problem };
+    var spec = sanitize(mode, json, 'ai');
+    if (mode !== 'scene' && !hasRealValue(spec)) return { spec: null, problem: 'empty' };
+    return { spec: spec, problem: '' };
   }
 
   SV.ai = {
@@ -252,6 +341,7 @@
     SHAPES: SHAPES,
     MOTIONS: MOTIONS,
     buildMessages: buildMessages,
+    buildRepairMessages: buildRepairMessages,
     extractJson: extractJson,
     sanitize: sanitize,
     parseSpec: parseSpec,

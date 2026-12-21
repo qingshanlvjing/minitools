@@ -1,5 +1,5 @@
 /*
- * 平台能力封装：AI 文本生成、本地缓存、存相册、发笔记、赞赏。
+ * 平台能力封装：AI 文本生成、本地缓存、云存储、存相册、发笔记、赞赏。
  * 约定：先判断命名空间、方法与客户端版本；失败时返回结构化结果，不伪造成功，
  * 也不回退到浏览器存储或任何被容器禁用的 Web 能力。
  */
@@ -229,6 +229,88 @@
     });
   }
 
+  /* ---------- 云存储（内测，客户端 9.51+） ---------- */
+
+  var CLOUD_MIN_VERSION = 9510;
+  var CLOUD_METHODS = ['addCloudStorage', 'queryCloudStorage', 'updateCloudStorage', 'removeCloudStorage'];
+
+  function cloudClient() {
+    return getBuildVersion().then(function (buildVersion) {
+      var mt = miniTool();
+      if (!isClientAtLeast(buildVersion, CLOUD_MIN_VERSION) || !mt) return null;
+      for (var i = 0; i < CLOUD_METHODS.length; i++) {
+        if (typeof mt[CLOUD_METHODS[i]] !== 'function') return null;
+      }
+      return mt;
+    });
+  }
+
+  function cloudSupported() {
+    return cloudClient().then(function (mt) {
+      return !!mt;
+    });
+  }
+
+  function cloudFail(error) {
+    var code = error && error.errCode !== undefined && error.errCode !== null ? Number(error.errCode) : null;
+    return {
+      ok: false,
+      code: code === 1006 ? 'CLOUD_UNAUTHORIZED' : 'CLOUD_FAILED',
+      detail: errorText(error)
+    };
+  }
+
+  function cloudUnavailable() {
+    return { ok: false, code: 'CLOUD_UNAVAILABLE', detail: '' };
+  }
+
+  /* contents：对象数组。返回 { ok, data: [{ id, status }] }，逐项 status 需由调用方判断 */
+  function cloudAdd(collection, contents) {
+    return cloudClient().then(function (mt) {
+      if (!mt) return cloudUnavailable();
+      var items = contents.map(function (content) {
+        return { content: content };
+      });
+      return Promise.resolve(mt.addCloudStorage({ collection: collection, items: items })).then(function (res) {
+        return { ok: true, data: res && Array.isArray(res.data) ? res.data : [] };
+      }, cloudFail);
+    });
+  }
+
+  /* 返回 { ok, items: [{ id, collection, content }], hasMore }；读失败时 ok 为 false，不能当成“没有数据” */
+  function cloudQuery(collection, limit) {
+    return cloudClient().then(function (mt) {
+      if (!mt) return cloudUnavailable();
+      var options = { collection: collection };
+      if (limit) options.limit = limit;
+      return Promise.resolve(mt.queryCloudStorage(options)).then(function (res) {
+        if (!res || !Array.isArray(res.items)) {
+          return { ok: false, code: 'CLOUD_FAILED', detail: 'items missing' };
+        }
+        return { ok: true, items: res.items, hasMore: !!res.hasMore };
+      }, cloudFail);
+    });
+  }
+
+  /* rows：[{ id, content }]，整行覆盖，content 必须是完整对象 */
+  function cloudUpdate(collection, rows) {
+    return cloudClient().then(function (mt) {
+      if (!mt) return cloudUnavailable();
+      return Promise.resolve(mt.updateCloudStorage({ collection: collection, items: rows })).then(function (res) {
+        return { ok: true, data: res && Array.isArray(res.data) ? res.data : [] };
+      }, cloudFail);
+    });
+  }
+
+  function cloudRemove(collection, ids) {
+    return cloudClient().then(function (mt) {
+      if (!mt) return cloudUnavailable();
+      return Promise.resolve(mt.removeCloudStorage({ collection: collection, ids: ids })).then(function (res) {
+        return { ok: true, data: res && Array.isArray(res.data) ? res.data : [] };
+      }, cloudFail);
+    });
+  }
+
   /* ---------- 图片：存相册 / 发笔记 ---------- */
 
   function toFilePath(dataUrl) {
@@ -304,6 +386,11 @@
     getBuildVersion: getBuildVersion,
     setStorage: setStorage,
     getStorage: getStorage,
+    cloudSupported: cloudSupported,
+    cloudAdd: cloudAdd,
+    cloudQuery: cloudQuery,
+    cloudUpdate: cloudUpdate,
+    cloudRemove: cloudRemove,
     saveImage: saveImage,
     postNote: postNote,
     reward: reward,

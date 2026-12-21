@@ -8,7 +8,8 @@
   var doc = global.document;
 
   var STORAGE_KEY = 'sentenceviz-history-v1';
-  var HISTORY_LIMIT = 8;
+  var HISTORY_LIMIT = 20;
+  var CLOUD_COLLECTION = 'works';
   var VENDOR = {
     chart: './js/vendor/echarts.bundle.js',
     scene: './js/vendor/three.bundle.js'
@@ -36,7 +37,8 @@
     busy: false,
     aiState: 'probing',
     aiNote: '',
-    history: []
+    history: [],
+    entry: null
   };
 
   function byId(id) {
@@ -199,9 +201,56 @@
     el.btnAgain.disabled = !has || state.busy;
   }
 
+  /* ---------- 一句话结论 ---------- */
+
+  function formatValue(value) {
+    return String(Math.round(value * 100) / 100);
+  }
+
+  /* 没有 AI 结论、或数据被手动改过时，按当前数据现算一句结论 */
+  function localInsight(spec) {
+    if (!spec || spec.kind !== 'chart') return '';
+    var unit = spec.unit || '';
+    var categories = spec.categories;
+    var values = spec.series[0].values;
+    var i;
+    if (spec.chartType === 'gauge') {
+      return (categories[0] || '当前值') + ' ' + formatValue(values[0] || 0) + unit;
+    }
+    var maxIndex = 0;
+    var minIndex = 0;
+    for (i = 1; i < values.length; i++) {
+      if (values[i] > values[maxIndex]) maxIndex = i;
+      if (values[i] < values[minIndex]) minIndex = i;
+    }
+    if (maxIndex === minIndex) return '';
+    if (spec.chartType === 'pie') {
+      var total = 0;
+      for (i = 0; i < values.length; i++) {
+        if (values[i] > 0) total += values[i];
+      }
+      var percent = total > 0 ? Math.round(values[maxIndex] / total * 100) : 0;
+      return categories[maxIndex] + '占比最高，约 ' + percent + '%';
+    }
+    var text = categories[maxIndex] + '最高（' + formatValue(values[maxIndex]) + unit + '），' +
+      categories[minIndex] + '最低（' + formatValue(values[minIndex]) + unit + '）';
+    if (spec.chartType === 'line' && values.length > 2) {
+      var last = values[values.length - 1];
+      text = '整体' + (last > values[0] ? '上升' : (last < values[0] ? '下降' : '持平')) + '，' + text;
+    }
+    return text.length > 30 ? text.slice(0, 30) : text;
+  }
+
+  function renderInsight() {
+    var text = state.spec && state.spec.kind === 'chart' ? (state.spec.insight || '') : '';
+    el.insight.hidden = !text;
+    el.insight.textContent = text ? '结论：' + text : '';
+  }
+
   function resetStage() {
     state.spec = null;
     state.source = '';
+    state.entry = null;
     el.empty.hidden = false;
     el.chartWrap.hidden = true;
     var canvas = byId('sceneCanvas');
@@ -211,6 +260,7 @@
     SV.scene.setActive(false);
     renderBadge();
     renderActions();
+    renderInsight();
     setTip('生成后会显示在这里');
   }
 
@@ -249,170 +299,33 @@
     }
   }
 
-  /* ---------- 语音输入 ---------- */
-
-  var voice = {
-    supported: false,
-    recognition: null,
-    listening: false,
-    failed: false
-  };
-
-  var VOICE_FALLBACK = '可点键盘上的麦克风图标，用输入法语音输入';
-  var VOICE_START_TIMEOUT = 2500;
-  var voiceStartTimer = 0;
-
-  function clearVoiceWatchdog() {
-    if (voiceStartTimer) {
-      clearTimeout(voiceStartTimer);
-      voiceStartTimer = 0;
-    }
-  }
-
-  function startVoiceWatchdog() {
-    clearVoiceWatchdog();
-    voiceStartTimer = setTimeout(function () {
-      voiceStartTimer = 0;
-      if (voice.listening) return;
-      // 部分环境 start() 后既不开始也不报错，按不支持处理，避免按钮点了没反应
-      voice.failed = true;
-      try {
-        if (voice.recognition && typeof voice.recognition.abort === 'function') {
-          voice.recognition.abort();
-        }
-      } catch (error) {
-        /* 忽略 */
-      }
-      setRecording(false);
-      setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
-    }, VOICE_START_TIMEOUT);
-  }
-
-  function setVoiceTip(text) {
-    if (!text) {
-      el.voiceTip.hidden = true;
-      el.voiceTip.textContent = '';
-      return;
-    }
-    el.voiceTip.textContent = text;
-    el.voiceTip.hidden = false;
-  }
-
-  function setRecording(on) {
-    voice.listening = on;
-    el.btnVoice.classList.toggle('is-recording', on);
-    el.btnVoice.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-
-  function appendTranscript(text) {
-    if (!text) return;
-    var max = Number(el.prompt.getAttribute('maxlength')) || 200;
-    var next = el.prompt.value + text;
-    el.prompt.value = next.length > max ? next.slice(0, max) : next;
-  }
-
-  function stopVoice() {
-    if (!voice.listening || !voice.recognition) return;
-    try {
-      voice.recognition.stop();
-    } catch (error) {
-      setRecording(false);
-    }
-  }
-
-  function initVoice() {
-    var Ctor = global.SpeechRecognition || global.webkitSpeechRecognition;
-    if (!Ctor) {
-      voice.supported = false;
-      return;
-    }
-    var recognition;
-    try {
-      recognition = new Ctor();
-    } catch (error) {
-      voice.supported = false;
-      return;
-    }
-    recognition.lang = 'zh-CN';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onstart = function () {
-      clearVoiceWatchdog();
-      setRecording(true);
-      setVoiceTip('正在聆听，请说话…');
-    };
-
-    recognition.onresult = function (event) {
-      var finalText = '';
-      var interimText = '';
-      for (var i = event.resultIndex; i < event.results.length; i++) {
-        var piece = event.results[i][0].transcript;
-        if (event.results[i].isFinal) {
-          finalText += piece;
-        } else {
-          interimText += piece;
-        }
-      }
-      if (finalText) {
-        appendTranscript(finalText);
-        setVoiceTip('');
-      } else if (interimText) {
-        setVoiceTip('识别中：' + interimText);
-      }
-    };
-
-    recognition.onerror = function (event) {
-      var code = event && event.error ? event.error : '';
-      clearVoiceWatchdog();
-      setRecording(false);
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        voice.failed = true;
-        setVoiceTip('未获得麦克风权限，' + VOICE_FALLBACK);
-      } else if (code === 'no-speech') {
-        setVoiceTip('没有听到声音，再点一次试试');
-      } else if (code === 'aborted') {
-        setVoiceTip('');
-      } else {
-        voice.failed = true;
-        setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
-      }
-    };
-
-    recognition.onend = function () {
-      clearVoiceWatchdog();
-      setRecording(false);
-      if (el.voiceTip.textContent.indexOf('正在聆听') === 0 ||
-        el.voiceTip.textContent.indexOf('识别中') === 0) {
-        setVoiceTip('');
-      }
-    };
-
-    voice.supported = true;
-    voice.recognition = recognition;
-  }
-
-  function toggleVoice() {
-    if (!voice.supported || !voice.recognition || voice.failed) {
-      setVoiceTip('当前环境不支持直接语音识别，' + VOICE_FALLBACK);
-      el.prompt.focus();
-      return;
-    }
-    if (voice.listening) {
-      stopVoice();
-      return;
-    }
-    try {
-      voice.recognition.start();
-      startVoiceWatchdog();
-    } catch (error) {
-      setRecording(false);
-      setVoiceTip('语音识别启动失败，' + VOICE_FALLBACK);
-    }
-  }
-
   /* ---------- 生成 ---------- */
+
+  /* AI 生成规格；第一次输出不合规时让模型按同一句话重写一次，避免直接退回本地规则 */
+  function requestSpec(mode, sentence, variant, prevSpec) {
+    return SV.xhs.generateText(SV.ai.buildMessages(mode, sentence, variant, prevSpec), {
+      maxTokens: 1400,
+      temperature: variant > 0 ? 0.9 : 0.3
+    }).then(function (res) {
+      if (!res.ok) {
+        return { spec: null, code: res.code, note: SV.xhs.describeAIError(res.code) };
+      }
+      var parsed = SV.ai.parseSpec(mode, res.text);
+      if (parsed.spec) return { spec: parsed.spec, note: '' };
+      el.aiState.textContent = 'AI 正在重新整理…';
+      return SV.xhs.generateText(SV.ai.buildRepairMessages(mode, sentence), {
+        maxTokens: 1400,
+        temperature: 0.1
+      }).then(function (retry) {
+        if (!retry.ok) {
+          return { spec: null, code: retry.code, note: SV.xhs.describeAIError(retry.code) };
+        }
+        var again = SV.ai.parseSpec(mode, retry.text);
+        if (again.spec) return { spec: again.spec, note: '' };
+        return { spec: null, code: '', note: 'AI 返回的内容无法解析' };
+      });
+    });
+  }
 
   function generate(isVariant) {
     var sentence = el.prompt.value.replace(/^\s+|\s+$/g, '');
@@ -422,7 +335,6 @@
     }
     if (state.busy) return;
 
-    stopVoice();
     state.busy = true;
     state.sentence = sentence;
     state.variant = isVariant ? state.variant + 1 : 0;
@@ -435,21 +347,14 @@
 
     if (SV.xhs.aiAvailable() && state.aiState !== 'off') {
       el.aiState.textContent = 'AI 正在生成…';
-      chain = SV.xhs.generateText(SV.ai.buildMessages(mode, sentence, state.variant), {
-        maxTokens: mode === 'scene' ? 1000 : 900,
-        temperature: state.variant > 0 ? 0.9 : 0.3
-      }).then(function (res) {
-        if (res.ok) {
-          var parsed = SV.ai.parseSpec(mode, res.text);
-          if (parsed) return { spec: parsed, note: '' };
-          return { spec: null, note: 'AI 返回的内容无法解析' };
-        }
-        if (res.code === 'AI_NOT_ALLOWED' || res.code === 'AI_UNAVAILABLE' ||
-          res.code === 'AI_QUOTA_EXCEEDED') {
+      chain = requestSpec(mode, sentence, state.variant, state.spec).then(function (outcome) {
+        if (outcome.spec) return { spec: outcome.spec, note: '' };
+        if (outcome.code === 'AI_NOT_ALLOWED' || outcome.code === 'AI_UNAVAILABLE' ||
+          outcome.code === 'AI_QUOTA_EXCEEDED') {
           state.aiState = 'off';
-          state.aiNote = SV.xhs.describeAIError(res.code);
+          state.aiNote = SV.xhs.describeAIError(outcome.code);
         }
-        return { spec: null, note: SV.xhs.describeAIError(res.code) };
+        return { spec: null, note: outcome.note };
       });
     } else {
       chain = Promise.resolve({
@@ -485,10 +390,13 @@
     });
   }
 
-  function applySpec(spec, source, sentence) {
+  function applySpec(spec, source, sentence, existingEntry) {
     state.spec = spec;
     state.source = source;
     state.sentence = sentence || '';
+    if (spec.kind === 'chart' && !spec.insight) {
+      spec.insight = localInsight(spec);
+    }
 
     var mode = spec.kind === 'scene' ? 'scene' : 'chart';
     if (mode !== state.mode) {
@@ -515,8 +423,13 @@
     renderBadge();
     renderControls();
     renderActions();
+    renderInsight();
     lastSize = currentSize();
-    pushHistory();
+    if (existingEntry) {
+      state.entry = existingEntry;
+    } else {
+      pushHistory();
+    }
   }
 
   function pushHistory() {
@@ -524,21 +437,198 @@
     if (!spec) return;
     var mode = spec.kind === 'scene' ? 'scene' : 'chart';
     var entry = {
+      uid: makeUid(),
       mode: mode,
       sentence: state.sentence,
       spec: spec,
       source: state.source,
       time: Date.now()
     };
+    var stale = state.history.filter(function (item) {
+      return item.sentence === entry.sentence && item.mode === entry.mode;
+    });
     state.history = state.history.filter(function (item) {
       return !(item.sentence === entry.sentence && item.mode === entry.mode);
     });
+    stale.forEach(cloudRemoveEntry);
     state.history.unshift(entry);
     if (state.history.length > HISTORY_LIMIT) {
       state.history.length = HISTORY_LIMIT;
     }
+    state.entry = entry;
     renderHistory();
+    persistHistory();
+    cloudAddEntry(entry);
+  }
+
+  /* ---------- 云同步：作品存到平台云存储，同账号换设备可恢复 ---------- */
+
+  var cloud = {
+    supported: false,
+    unauthorized: false,
+    busy: false,
+    failed: false
+  };
+
+  function makeUid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function entryKey(entry) {
+    return entry.uid || (entry.mode + '|' + entry.sentence + '|' + entry.time);
+  }
+
+  function persistHistory() {
     SV.xhs.setStorage(STORAGE_KEY, state.history);
+  }
+
+  function cloudContent(entry) {
+    return {
+      v: 1,
+      uid: entry.uid || '',
+      mode: entry.mode,
+      sentence: entry.sentence,
+      spec: entry.spec,
+      source: entry.source,
+      time: entry.time
+    };
+  }
+
+  function fromCloudItem(item) {
+    if (!item || !item.id || !item.content || typeof item.content !== 'object') return null;
+    var content = item.content;
+    if (!content.spec || typeof content.spec !== 'object') return null;
+    var mode = content.mode === 'scene' ? 'scene' : 'chart';
+    var source = content.source === 'local' ? 'local' : 'ai';
+    var spec = SV.ai.sanitize(mode, content.spec, source);
+    if (mode === 'chart' && !spec.insight) {
+      spec.insight = localInsight(spec);
+    }
+    var time = Number(content.time);
+    return {
+      id: item.id,
+      uid: typeof content.uid === 'string' ? content.uid : '',
+      mode: mode,
+      sentence: SV.ai.cleanText(content.sentence, 200, ''),
+      spec: spec,
+      source: source,
+      time: isFinite(time) && time > 0 ? time : Date.now()
+    };
+  }
+
+  function renderCloudState() {
+    var text;
+    if (!cloud.supported) {
+      text = '作品只保存在这台手机';
+    } else if (cloud.unauthorized) {
+      text = '云同步未开启，作品只保存在这台手机';
+    } else if (cloud.busy) {
+      text = '正在同步到云端…';
+    } else if (cloud.failed) {
+      text = '云同步没成功，下次生成时会再试';
+    } else {
+      text = '已同步到云端，换手机也能找回 · 只同步数据和文字，不上传图片';
+    }
+    el.cloudState.textContent = text;
+  }
+
+  function markCloudResult(res) {
+    if (res.ok) {
+      cloud.failed = false;
+      return true;
+    }
+    if (res.code === 'CLOUD_UNAUTHORIZED') {
+      cloud.unauthorized = true;
+    } else if (res.code !== 'CLOUD_UNAVAILABLE') {
+      cloud.failed = true;
+    }
+    return false;
+  }
+
+  function cloudAddEntry(entry) {
+    if (!cloud.supported || cloud.unauthorized) return;
+    cloud.busy = true;
+    renderCloudState();
+    SV.xhs.cloudAdd(CLOUD_COLLECTION, [cloudContent(entry)]).then(function (res) {
+      cloud.busy = false;
+      if (!markCloudResult(res)) {
+        renderCloudState();
+        return;
+      }
+      var first = res.data && res.data[0];
+      if (first && first.status === 'SUCCESS' && first.id) {
+        entry.id = first.id;
+        persistHistory();
+      } else {
+        cloud.failed = true;
+      }
+      renderCloudState();
+    });
+  }
+
+  function cloudUpdateEntry(entry) {
+    if (!cloud.supported || cloud.unauthorized || !entry || !entry.id) return;
+    SV.xhs.cloudUpdate(CLOUD_COLLECTION, [{ id: entry.id, content: cloudContent(entry) }]).then(function (res) {
+      if (!markCloudResult(res)) {
+        renderCloudState();
+        return;
+      }
+      var first = res.data && res.data[0];
+      cloud.failed = !(first && first.status === 'SUCCESS');
+      renderCloudState();
+    });
+  }
+
+  function cloudRemoveEntry(entry) {
+    if (!cloud.supported || cloud.unauthorized || !entry || !entry.id) return;
+    SV.xhs.cloudRemove(CLOUD_COLLECTION, [entry.id]);
+  }
+
+  /* 启动时把云端作品并入本地列表：本地已有的不覆盖，只补上云端 id */
+  function loadCloud() {
+    if (!cloud.supported || cloud.unauthorized) return;
+    cloud.busy = true;
+    renderCloudState();
+    SV.xhs.cloudQuery(CLOUD_COLLECTION, HISTORY_LIMIT).then(function (res) {
+      cloud.busy = false;
+      if (!markCloudResult(res)) {
+        renderCloudState();
+        return;
+      }
+      var byKey = {};
+      state.history.forEach(function (entry) {
+        byKey[entryKey(entry)] = entry;
+      });
+      res.items.forEach(function (item) {
+        var entry = fromCloudItem(item);
+        if (!entry) return;
+        var key = entryKey(entry);
+        if (byKey[key]) {
+          byKey[key].id = entry.id;
+        } else {
+          byKey[key] = entry;
+        }
+      });
+      state.history = Object.keys(byKey).map(function (key) {
+        return byKey[key];
+      }).sort(function (a, b) {
+        return (b.time || 0) - (a.time || 0);
+      }).slice(0, HISTORY_LIMIT);
+      renderHistory();
+      persistHistory();
+      renderCloudState();
+    });
+  }
+
+  /* 手动调整（改数据、换类型、改标题、换背景）后，把当前作品回写到本地与云端 */
+  function updateCurrentEntry() {
+    var entry = state.entry;
+    if (!entry || !state.spec) return;
+    entry.spec = clone(state.spec);
+    entry.source = state.source;
+    renderHistory();
+    persistHistory();
+    cloudUpdateEntry(entry);
   }
 
   /* ---------- 导出 ---------- */
@@ -717,11 +807,13 @@
     if (spec.note.indexOf('示例') >= 0) {
       spec.note = '数据已手动调整';
     }
+    spec.insight = localInsight(spec);
     closeDataModal();
     SV.chart.render(spec);
     setTip(spec.note + ' · 点「改数据」可手动调整');
     renderControls();
-    pushHistory();
+    renderInsight();
+    updateCurrentEntry();
   }
 
   /* ---------- 事件绑定 ---------- */
@@ -740,7 +832,6 @@
     el.btnGenerate.addEventListener('click', function () {
       generate(false);
     });
-    el.btnVoice.addEventListener('click', toggleVoice);
     el.btnAgain.addEventListener('click', function () {
       generate(true);
     });
@@ -765,8 +856,11 @@
       var button = event.target.closest ? event.target.closest('.seg-btn') : null;
       if (!button || !state.spec || state.spec.kind !== 'chart') return;
       state.spec.chartType = button.getAttribute('data-type');
+      state.spec.insight = localInsight(state.spec);
       SV.chart.render(state.spec);
       renderControls();
+      renderInsight();
+      updateCurrentEntry();
     });
 
     el.titleInput.addEventListener('input', function () {
@@ -774,7 +868,9 @@
       state.spec.title = SV.ai.cleanText(el.titleInput.value, 16, '未命名图表');
       if (titleTimer) clearTimeout(titleTimer);
       titleTimer = setTimeout(function () {
-        if (state.spec) SV.chart.render(state.spec);
+        if (!state.spec) return;
+        SV.chart.render(state.spec);
+        updateCurrentEntry();
       }, 220);
     });
 
@@ -803,6 +899,7 @@
       state.spec.background = color;
       SV.scene.setBackground(color);
       renderControls();
+      updateCurrentEntry();
     });
     el.btnResetView.addEventListener('click', function () {
       SV.scene.resetView();
@@ -832,7 +929,7 @@
           toast('渲染库加载失败，请重试');
           return;
         }
-        applySpec(spec, entry.source || 'local', entry.sentence || '');
+        applySpec(spec, entry.source || 'local', entry.sentence || '', entry);
       });
     });
 
@@ -859,8 +956,6 @@
       prompt: byId('prompt'),
       aiState: byId('aiState'),
       btnGenerate: byId('btnGenerate'),
-      btnVoice: byId('btnVoice'),
-      voiceTip: byId('voiceTip'),
       examples: byId('examples'),
       stageBox: byId('stageBox'),
       empty: byId('empty'),
@@ -868,6 +963,7 @@
       badge: byId('badge'),
       btnPause: byId('btnPause'),
       stageTip: byId('stageTip'),
+      insight: byId('insight'),
       panel: byId('panel'),
       panelChart: byId('panelChart'),
       panelScene: byId('panelScene'),
@@ -879,6 +975,7 @@
       bgSeg: byId('bgSeg'),
       btnResetView: byId('btnResetView'),
       historyCard: byId('historyCard'),
+      cloudState: byId('cloudState'),
       history: byId('history'),
       btnSave: byId('btnSave'),
       btnPost: byId('btnPost'),
@@ -903,7 +1000,6 @@
     bindEvents();
     setMode('chart');
     startSizeWatch();
-    initVoice();
 
     if (SV.xhs.aiAvailable()) {
       state.aiState = 'ready';
@@ -917,11 +1013,17 @@
       el.btnReward.hidden = !ok;
     });
 
+    renderCloudState();
     SV.xhs.getStorage(STORAGE_KEY).then(function (list) {
       if (Array.isArray(list)) {
         state.history = list.slice(0, HISTORY_LIMIT);
         renderHistory();
       }
+      return SV.xhs.cloudSupported();
+    }).then(function (ok) {
+      cloud.supported = !!ok;
+      renderCloudState();
+      if (cloud.supported) loadCloud();
     });
 
     setTimeout(function () {

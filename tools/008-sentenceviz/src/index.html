@@ -25,15 +25,8 @@
                 placeholder="例如：2024 年各月奶茶消费，1 月 120、2 月 200、3 月 160"></textarea>
       <div class="input-actions">
         <span class="ai-state" id="aiState" role="status">正在检测 AI 能力…</span>
-        <button type="button" class="btn-voice" id="btnVoice" aria-label="语音输入" aria-pressed="false">
-          <svg class="voice-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z" fill="currentColor" />
-            <path d="M5.5 11.5a.75.75 0 0 1 1.5 0 5 5 0 0 0 10 0 .75.75 0 0 1 1.5 0 6.5 6.5 0 0 1-5.75 6.46V20h2.5a.75.75 0 0 1 0 1.5h-7a.75.75 0 0 1 0-1.5h2.5v-2.04A6.5 6.5 0 0 1 5.5 11.5z" fill="currentColor" />
-          </svg>
-        </button>
         <button type="button" class="btn btn-primary" id="btnGenerate">生成</button>
       </div>
-      <p class="voice-tip" id="voiceTip" hidden></p>
       <div class="chips" id="examples" aria-label="示例句子">
         <button type="button" class="chip" data-mode="chart">各月奶茶消费，1 月 120、2 月 200、3 月 160</button>
         <button type="button" class="chip" data-mode="chart">我一周七天的运动时长，饼图</button>
@@ -58,6 +51,7 @@
         <button type="button" class="stage-btn" id="btnPause" hidden>暂停</button>
       </div>
       <p class="stage-tip" id="stageTip">生成后会显示在这里</p>
+      <p class="insight" id="insight" hidden></p>
     </section>
 
     <section class="card panel" id="panel" hidden aria-label="调整">
@@ -66,6 +60,8 @@
           <span class="row-label">类型</span>
           <div class="seg" id="typeSeg" role="group" aria-label="图表类型">
             <button type="button" class="seg-btn" data-type="bar">柱状</button>
+            <button type="button" class="seg-btn" data-type="hbar">横向</button>
+            <button type="button" class="seg-btn" data-type="stack">堆叠</button>
             <button type="button" class="seg-btn" data-type="line">折线</button>
             <button type="button" class="seg-btn" data-type="pie">饼</button>
             <button type="button" class="seg-btn" data-type="radar">雷达</button>
@@ -101,6 +97,7 @@
 
     <section class="card history-card" id="historyCard" hidden aria-label="最近作品">
       <p class="card-title">最近作品</p>
+      <p class="cloud-state" id="cloudState"></p>
       <div class="chips scroll" id="history"></div>
     </section>
 
