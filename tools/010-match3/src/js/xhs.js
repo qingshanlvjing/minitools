@@ -192,6 +192,36 @@
     });
   }
 
+  /* 顶部按钮的位置信息：{ top, width, rects }；按钮没有左右坐标时 rects 里的 left/right 缺失，调用方按整条顶部留白处理 */
+  function readMenuButtons() {
+    var tool = miniTool();
+    if (!tool || typeof tool.getWindowInfo !== 'function') return Promise.resolve(null);
+    return supports(MIN_WINDOW_INFO, 'getWindowInfo').then(function (ok) {
+      if (!ok) return null;
+      return tool.getWindowInfo().then(function (info) {
+        if (!info || typeof info !== 'object') return null;
+        var buttons = info.menuButtons || {};
+        var names = ['capsule', 'back', 'me', 'share'];
+        var rects = [];
+        var safeTop = info.safeArea && typeof info.safeArea.top === 'number' ? info.safeArea.top : 0;
+        var top = safeTop;
+        for (var i = 0; i < names.length; i++) {
+          var rect = buttons[names[i]];
+          if (!rect || !(rect.width > 0 && rect.height > 0)) continue;
+          rects.push(rect);
+          if (typeof rect.bottom === 'number' && rect.bottom > top) top = rect.bottom;
+        }
+        return {
+          top: top,
+          width: typeof info.windowWidth === 'number' ? info.windowWidth : (global.innerWidth || 0),
+          rects: rects
+        };
+      }, function () {
+        return null;
+      });
+    });
+  }
+
   /* ---------- 赞赏（打赏） ---------- */
 
   var MIN_REWARD = 9533;
@@ -294,6 +324,7 @@
     submitScore: submitScore,
     getRankList: getRankList,
     getMyRank: getMyRank,
-    readContentTop: readContentTop
+    readContentTop: readContentTop,
+    readMenuButtons: readMenuButtons
   };
 })(window);

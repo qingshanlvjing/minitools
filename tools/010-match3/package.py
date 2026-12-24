@@ -5,7 +5,7 @@ import zipfile
 
 TOOL = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(TOOL, "src")
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 OUT = os.path.join(TOOL, "dist", "minitool-010-match3-%s.zip" % VERSION)
 ALLOWED = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".woff", ".woff2", ".json"}
 

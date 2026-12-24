@@ -13,7 +13,7 @@
   var secondStart = 0;
   var secondCount = 0;
 
-  var LIMITS = { click: 0.05, swap: 0.06, match: 0.04, combo: 0.08, invalid: 0.2, finish: 0.6, shuffle: 0.3 };
+  var LIMITS = { click: 0.05, swap: 0.06, match: 0.04, combo: 0.08, invalid: 0.2, finish: 0.6, shuffle: 0.3, special: 0.12, ice: 0.08, win: 0.8, lose: 0.8, star: 0.12, level: 0.3 };
 
   /* 五声音阶，避免半音带来的紧张感 */
   var SCALE = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
@@ -74,7 +74,13 @@
     combo: function () { seq([784, 1046, 1318], 0.12, 'triangle', 0.1, 0.055); },
     invalid: function () { tone(220, 0.14, 'square', 0.05, 160); },
     finish: function () { seq([523, 659, 784, 1046], 0.2, 'sine', 0.12, 0.1); },
-    shuffle: function () { tone(392, 0.25, 'sine', 0.08, 620); }
+    shuffle: function () { tone(392, 0.25, 'sine', 0.08, 620); },
+    special: function () { seq([1046, 1318, 1568], 0.14, 'triangle', 0.11, 0.05); },
+    ice: function () { seq([1568, 2093], 0.08, 'square', 0.04, 0.04); },
+    star: function () { tone(1318, 0.16, 'triangle', 0.1, 1760); },
+    level: function () { seq([523, 659, 784], 0.12, 'sine', 0.09, 0.08); },
+    win: function () { seq([523, 659, 784, 1046, 1318], 0.22, 'triangle', 0.12, 0.11); },
+    lose: function () { seq([440, 392, 330], 0.26, 'sine', 0.1, 0.16); }
   };
 
   function play(name) {

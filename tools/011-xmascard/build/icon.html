@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>圣诞贺卡 图标</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 512px; height: 512px; overflow: hidden; background: #8a1420; }
+  canvas { display: block; width: 512px; height: 512px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="512" height="512"></canvas>
+<script src="../src/js/art.js"></script>
+<script>
+(function () {
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var Art = window.CardArt;
+
+  /* 背景：红金渐变 + 暖光 */
+  var g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#d8303c');
+  g.addColorStop(1, '#8a1420');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  var rg = ctx.createRadialGradient(256, 190, 20, 256, 190, 320);
+  rg.addColorStop(0, 'rgba(255, 226, 160, 0.5)');
+  rg.addColorStop(1, 'rgba(255, 226, 160, 0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, 512, 512);
+
+  /* 画一张真实的贺卡再缩小放上去，保证图标和产品一致 */
+  var card = document.createElement('canvas');
+  card.width = 1080;
+  card.height = 1440;
+  var cctx = card.getContext('2d');
+  var pal = Art.paletteById('red');
+  Art.drawScene(cctx, 'night', pal);
+  Art.drawSprite(cctx, Art.sprite('star', pal), 900, 250, 200);
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
+  var w = 306;
+  var h = 408;
+  var x = (512 - w) / 2;
+  var y = (512 - h) / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowBlur = 30;
+  ctx.shadowOffsetY = 14;
+  ctx.fillStyle = '#fffaf0';
+  roundRect(x - 13, y - 13, w + 26, h + 26, 24);
+  ctx.fill();
+  ctx.restore();
+  ctx.drawImage(card, x, y, w, h);
+
+  /* 几片雪花点缀 */
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+  var dots = [[70, 90, 7], [440, 120, 9], [92, 420, 8], [430, 400, 6], [256, 40, 5], [40, 250, 5], [470, 260, 6]];
+  for (var i = 0; i < dots.length; i++) {
+    ctx.beginPath();
+    ctx.arc(dots[i][0], dots[i][1], dots[i][2], 0, Math.PI * 2);
+    ctx.fill();
+  }
+})();
+</script>
+</body>
+</html>

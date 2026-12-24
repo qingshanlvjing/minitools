@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>圣诞贺卡 封面</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1440px; overflow: hidden; background: #6d0f1a; }
+  canvas { display: block; width: 1080px; height: 1440px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1440"></canvas>
+<script src="../src/js/art.js"></script>
+<script>
+(function () {
+  var cv = document.getElementById('c');
+  var ctx = cv.getContext('2d');
+  var Art = window.CardArt;
+  var FONT = '"Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif';
+  var i, x, y, r;
+
+  /* 背景：深红渐变 + 暖光 + 飘雪 */
+  var g = ctx.createLinearGradient(0, 0, 0, 1440);
+  g.addColorStop(0, '#c8242f');
+  g.addColorStop(0.55, '#9c1826');
+  g.addColorStop(1, '#6d0f1a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1080, 1440);
+  var rg = ctx.createRadialGradient(540, 260, 40, 540, 260, 900);
+  rg.addColorStop(0, 'rgba(255, 226, 160, 0.42)');
+  rg.addColorStop(1, 'rgba(255, 226, 160, 0)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, 1080, 1440);
+
+  var seed = 20261224;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+  for (i = 0; i < 70; i++) {
+    x = rnd() * 1080;
+    y = rnd() * 1440;
+    r = 2 + rnd() * 5;
+    ctx.globalAlpha = 0.25 + rnd() * 0.55;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* 标题 */
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 132px ' + FONT;
+  ctx.shadowColor = 'rgba(60, 6, 12, 0.55)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = '#ffe9b0';
+  ctx.fillText('圣诞贺卡', 540, 150);
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  ctx.font = '500 42px ' + FONT;
+  ctx.fillStyle = 'rgba(255, 240, 214, 0.92)';
+  ctx.fillText('一句话，做一张圣诞祝福卡', 540, 262);
+
+  /* 中间放一张真实生成的贺卡 */
+  var card = document.createElement('canvas');
+  card.width = 1080;
+  card.height = 1440;
+  var cctx = card.getContext('2d');
+  var pal = Art.paletteById('red');
+  var tpl = Art.templateById('night');
+  Art.drawScene(cctx, 'night', pal);
+  Art.drawText(cctx, tpl, pal, {
+    to: '亲爱的你',
+    body: '愿这个圣诞，温暖与喜悦都如约而至。',
+    from: '小红薯'
+  });
+  Art.drawSprite(cctx, Art.sprite('star', pal), 900, 250, 190);
+  Art.drawSprite(cctx, Art.sprite('snowflake', pal), 170, 300, 160);
+
+  function roundRect(px, py, w, h, rad) {
+    ctx.beginPath();
+    ctx.moveTo(px + rad, py);
+    ctx.lineTo(px + w - rad, py);
+    ctx.quadraticCurveTo(px + w, py, px + w, py + rad);
+    ctx.lineTo(px + w, py + h - rad);
+    ctx.quadraticCurveTo(px + w, py + h, px + w - rad, py + h);
+    ctx.lineTo(px + rad, py + h);
+    ctx.quadraticCurveTo(px, py + h, px, py + h - rad);
+    ctx.lineTo(px, py + rad);
+    ctx.quadraticCurveTo(px, py, px + rad, py);
+    ctx.closePath();
+  }
+
+  var w = 720;
+  var h = 960;
+  var left = (1080 - w) / 2;
+  var top = 340;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = 46;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = '#fffaf0';
+  roundRect(left - 16, top - 16, w + 32, h + 32, 34);
+  ctx.fill();
+  ctx.restore();
+  ctx.drawImage(card, left, top, w, h);
+
+  /* 底部卖点 */
+  ctx.font = '500 36px ' + FONT;
+  ctx.fillStyle = 'rgba(255, 240, 214, 0.95)';
+  ctx.fillText('4 套模板 · 4 种配色 · 8 款贴纸 · 一键保存到相册', 540, 1372);
+})();
+</script>
+</body>
+</html>

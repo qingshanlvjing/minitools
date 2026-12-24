@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>圣诞贺卡</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <h1 class="title">圣诞贺卡</h1>
+      <span class="top-note" id="stkCount">贴纸 0/10</span>
+      <button type="button" class="btn-mini" id="btnMusic">音乐 开</button>
+    </header>
+
+    <div class="body">
+      <main class="stage" id="stage">
+        <div class="card-wrap" id="cardWrap">
+          <canvas id="card" width="1080" height="1440" aria-label="圣诞贺卡预览">当前环境不支持画布</canvas>
+          <div class="snow" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="sel" id="selBox" hidden></div>
+        </div>
+      </main>
+
+      <section class="panel" id="panel" aria-label="贺卡设置">
+        <div class="row">
+          <span class="row-label">模板</span>
+          <div class="seg" id="tplSeg" role="group" aria-label="模板">
+            <button type="button" class="seg-btn is-active" data-tpl="night">圣诞树</button>
+            <button type="button" class="seg-btn" data-tpl="snowman">雪人</button>
+            <button type="button" class="seg-btn" data-tpl="gift">礼物盒</button>
+            <button type="button" class="seg-btn" data-tpl="minimal">极简</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label">配色</span>
+          <div class="seg" id="palSeg" role="group" aria-label="配色">
+            <button type="button" class="seg-btn is-active" data-pal="red"><i class="sw" style="background:#c8202c"></i>红金</button>
+            <button type="button" class="seg-btn" data-pal="green"><i class="sw" style="background:#1f6f52"></i>松绿</button>
+            <button type="button" class="seg-btn" data-pal="blue"><i class="sw" style="background:#2f6fb5"></i>冰蓝</button>
+            <button type="button" class="seg-btn" data-pal="pink"><i class="sw" style="background:#e0607e"></i>暖粉</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label">贴纸</span>
+          <div class="stickers" id="stickerBar" role="group" aria-label="贴纸">
+            <button type="button" class="stk" data-stk="tree" title="圣诞树" aria-label="添加圣诞树贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="snowman" title="雪人" aria-label="添加雪人贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="gift" title="礼物" aria-label="添加礼物贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="bell" title="铃铛" aria-label="添加铃铛贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="snowflake" title="雪花" aria-label="添加雪花贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="star" title="星星" aria-label="添加星星贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="cane" title="拐杖糖" aria-label="添加拐杖糖贴纸"><canvas width="64" height="64"></canvas></button>
+            <button type="button" class="stk" data-stk="hat" title="圣诞帽" aria-label="添加圣诞帽贴纸"><canvas width="64" height="64"></canvas></button>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label"></span>
+          <div class="tools">
+            <button type="button" class="btn-mini is-off" id="btnDelSticker">删除选中贴纸</button>
+            <button type="button" class="btn-mini is-off" id="btnClearStickers">清空贴纸</button>
+            <span class="hint">点贴纸添加，在卡片上拖动</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label">文字</span>
+          <div class="inputs">
+            <label class="field"><span>To</span><input type="text" id="inTo" maxlength="10" placeholder="收件人" autocomplete="off" /></label>
+            <label class="field"><span>From</span><input type="text" id="inFrom" maxlength="10" placeholder="落款" autocomplete="off" /></label>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="row-label"></span>
+          <div class="body-wrap">
+            <textarea id="inBody" maxlength="80" rows="2" placeholder="写一句祝福语" autocomplete="off"></textarea>
+            <div class="body-side">
+              <button type="button" class="btn-mini" id="btnQuote">换一句</button>
+              <span class="count" id="bodyCount">0/80</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="btnSave">保存到相册</button>
+          <button type="button" class="btn btn-post" id="btnPost">发笔记</button>
+          <button type="button" class="btn btn-reward is-hidden" id="btnReward">赞赏</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script defer src="./js/xhs.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/art.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>
