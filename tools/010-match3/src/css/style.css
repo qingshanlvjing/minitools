@@ -1,0 +1,312 @@
+/* 果冻消消乐 · 样式。基线 Chrome 61，现代能力只做增强并保留回退。 */
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg-top: #241a3c;
+  --bg-bottom: #120e22;
+  --panel: rgba(255, 255, 255, 0.07);
+  --panel-strong: rgba(255, 255, 255, 0.12);
+  --line: rgba(255, 255, 255, 0.14);
+  --text: #f6f2ff;
+  --muted: #b6aecd;
+  --gold: #ffd166;
+  --gold-dark: #d9a338;
+  --primary: #7b5cff;
+  --primary-dark: #5c40e0;
+  --radius: 14px;
+}
+
+html, body { height: 100%; }
+
+body {
+  background: var(--bg-bottom);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: -webkit-box;
+  display: flex;
+  -webkit-box-orient: vertical;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 42px;
+  padding-top: var(--content-top, 42px);
+  background: -webkit-linear-gradient(top, var(--bg-top) 0%, var(--bg-bottom) 70%);
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 70%);
+}
+
+.is-hidden { display: none !important; }
+
+/* ---------- 顶部数值 ---------- */
+
+.hud {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  padding: 6px 12px 2px;
+}
+
+.hud-cell {
+  flex: 1 1 0;
+  max-width: 118px;
+  margin: 0 4px;
+  padding: 3px 6px 4px;
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.hud-label {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.hud-value {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.hud-value.is-low { color: #ff8e8e; }
+
+/* ---------- 棋盘 ---------- */
+
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+}
+
+.board {
+  display: block;
+  touch-action: none;
+}
+
+/* ---------- 底部按钮 ---------- */
+
+.bar {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 10px 10px;
+  padding-bottom: 10px;
+  padding-bottom: calc(10px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+}
+
+.btn {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel-strong);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1;
+  height: 32px;
+  padding: 0 12px;
+  margin: 0 4px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn:active { background: rgba(255, 255, 255, 0.2); }
+
+.btn-primary {
+  height: 40px;
+  width: 100%;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  border-color: transparent;
+  background: linear-gradient(180deg, #8b6dff 0%, var(--primary-dark) 100%);
+  box-shadow: 0 6px 16px rgba(92, 64, 224, 0.35);
+}
+
+.btn-primary:active { background: var(--primary-dark); }
+
+.btn-gold {
+  width: 100%;
+  margin-top: 10px;
+  height: 34px;
+  font-size: 13px;
+  color: #3a2a06;
+  border-color: transparent;
+  background: linear-gradient(180deg, #ffe08a 0%, var(--gold-dark) 100%);
+}
+
+.btn-start { margin-top: 14px; }
+
+/* ---------- 遮罩层 ---------- */
+
+.overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  padding: 12px 18px;
+  padding-top: var(--content-top, 42px);
+  padding-bottom: calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  background: rgba(12, 9, 24, 0.82);
+}
+
+.card {
+  width: 100%;
+  max-width: 340px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(52, 40, 88, 0.98) 0%, rgba(30, 23, 52, 0.98) 100%);
+  text-align: center;
+}
+
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
+.game-title {
+  margin-top: 2px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.game-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.howto {
+  margin: 12px auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  max-width: 280px;
+}
+
+.howto li {
+  position: relative;
+  padding-left: 14px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  color: #ded7f2;
+}
+
+.howto li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.record {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.footnote {
+  margin-top: 10px;
+  font-size: 11px;
+  color: rgba(182, 174, 205, 0.8);
+}
+
+.result-card { max-width: 320px; }
+
+.result-score {
+  margin-top: 6px;
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.result-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.result-tip {
+  margin: 10px auto 14px;
+  font-size: 12.5px;
+  color: #ded7f2;
+  max-width: 240px;
+}
+
+/* ---------- 轻提示 ---------- */
+
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  z-index: 20;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(18, 12, 32, 0.9);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: #ffffff;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* ---------- 横屏：棋盘居中，面板更紧凑 ---------- */
+
+@media (orientation: landscape) {
+  .app { padding-top: var(--content-top, 30px); }
+  .hud { padding: 2px 12px 0; }
+  .hud-cell { max-width: 104px; padding: 1px 6px 2px; }
+  .hud-value { font-size: 15px; }
+  .bar { padding: 2px 10px 8px; }
+  .btn { height: 28px; padding: 0 10px; }
+  .card { max-width: 420px; padding: 14px 16px 12px; }
+  .game-title { font-size: 24px; }
+  .howto { margin-top: 8px; }
+  .howto li { margin-bottom: 3px; font-size: 12px; }
+  .btn-primary { height: 34px; font-size: 14px; }
+  .overlay { align-items: flex-start; }
+}

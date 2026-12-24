@@ -35,7 +35,7 @@ LANDSCAPE_JS = os.path.join(SPIKE, "landscape.js")
 RANK_JS = os.path.join(SPIKE, "rank.js")
 DICT_JSON = os.path.join(WORK, "dict.json")
 IDS_JSON = os.path.join(WORK, "ids.json")
-VERSION = "1.1.0"
+VERSION = "1.1.8"
 
 SKIP_COPY = {"online.js", "models-Dr93gRH9.js",
              "index-U97CIbDW.js", "game-DE1mvYfk.js", "select-BShSb4GV.js",
@@ -158,9 +158,16 @@ def patch_index(path):
     t = patch(t, r"function e\(\) \{\n  if \(window\.isSecureContext\) try \{.*?\nvar f = class \{",
               SW_STUB + "var f = class {", "service worker block")
     t = replace_exact(t, "i2 = await fetch(r2, { signal: this.loading.signal });",
-                      "i2 = { ok: false, status: 404 };", "score mp3")
+                      "i2 = window.__sgAudio(r2);", "score mp3")
     t = replace_exact(t, "let t2 = await fetch(`./art/score/menu.mp3`);",
-                      "let t2 = { ok: false };", "menu mp3")
+                      "let t2 = window.__sgAudio(`./art/score/menu.mp3`);", "menu mp3")
+    # 对局中也保持背景音乐（原本只在标题页播放）
+    t = replace_exact(t, "function De() {\n  !U && !H && Ee.update(Y, A(V));\n}",
+                      "function De() {\n  !H && Ee.update(Y, A(V));\n}", "menu music in match")
+    t = replace_exact(t, "U ? V?.sound.unlock(Y) : (e2.sfx && !H && X.warm(Y), De());",
+                      "U ? (V?.sound.unlock(Y), De()) : (e2.sfx && !H && X.warm(Y), De());", "menu music unlock")
+    # 开局时不要停掉背景音乐（原版在开局时会调用 Ee.stop()）
+    t = replace_exact(t, "H = true, Ee.stop(), ke(),", "H = true, ke(),", "keep music in match")
     t = t.replace("localStorage.", "__sgStore.")
     if "localStorage" in t:
         raise SystemExit("PATCH FAILED: localStorage still present")
@@ -327,6 +334,7 @@ DATA_BINARY = [
     "arcana/tideRelay.arc.gz", "legion/company.lgr.gz", "wildlife/spirits.wld.gz",
 ]
 DATA_TEXT = ["surface/arena.json"]
+DATA_AUDIO = ["score/0.mp3", "score/menu.mp3"]
 
 
 def build_data():
@@ -356,6 +364,16 @@ def build_data():
         scripts.append(fn)
         total += len(text)
     log("embedded %d data files, %.2f MB" % (len(scripts), total / 1048576))
+    # 背景音乐与菜单音效（内嵌，避免任何网络请求）
+    audio = {}
+    for rel in DATA_AUDIO:
+        raw = open(os.path.join(SRC, "art", rel.replace("/", os.sep)), "rb").read()
+        audio[rel] = base64.b64encode(raw).decode("ascii")
+    fn = "data-audio.js"
+    with open(os.path.join(assets, fn), "w", encoding="utf-8") as f:
+        f.write("window.__SG_AUDIO__=%s;\n" % json.dumps(audio))
+    scripts.append(fn)
+    log("embedded audio: %s" % ", ".join(DATA_AUDIO))
     return scripts
 
 
@@ -383,6 +401,15 @@ SHIM = """(function () {
     if (!Object.prototype.hasOwnProperty.call(DATA, k)) throw new Error("Missing game data " + k);
     return DATA[k];
   };
+  window.__sgAudio = function (url) {
+    var k = key(url);
+    if (/^score\/\d+\.mp3$/.test(k)) k = "score/0.mp3";
+    var b64 = (window.__SG_AUDIO__ || {})[k];
+    if (!b64) return { ok: false, status: 404 };
+    var bin = atob(b64), n = bin.length, out = new Uint8Array(n);
+    for (var i = 0; i < n; i++) out[i] = bin.charCodeAt(i);
+    return { ok: true, status: 200, arrayBuffer: function () { return Promise.resolve(out.buffer); } };
+  };
 })();
 """
 
@@ -391,7 +418,7 @@ BOOT = """document.addEventListener("DOMContentLoaded", function () {
   if (document.documentElement.dataset.screen && getComputedStyle(launch).getPropertyValue("--serif")) return;
   document.getElementById("welcome").hidden = true;
   var box = document.getElementById("oops");
-  box.innerHTML = '<p>Starglade could not finish loading. Please try again.</p><a href="">Try again</a>';
+  box.innerHTML = '<p>毁灭峡谷加载失败，请重试。</p><a href="">重试</a>';
   box.hidden = false;
   box.querySelector("a").addEventListener("click", function (e) {
     e.preventDefault();
@@ -484,7 +511,7 @@ def write_html(data_scripts):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>Starglade</title>
+<title>毁灭峡谷</title>
 <link rel="icon" href="./art/start/icon.png">
 <style>%s</style>
 <link rel="stylesheet" href="./assets/index-m5UqC7Ds.css">
@@ -506,7 +533,7 @@ def write_html(data_scripts):
 %s
 </body>
 </html>
-""" % (viewport_units_to_container(media_to_container(BASE_STYLE)), "\n".join(tags))
+""" % (viewport_units_to_vars(media_to_container(BASE_STYLE)), "\n".join(tags))
     open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(html)
     log("wrote index.html")
 
@@ -520,18 +547,25 @@ DEVICE_FEATURE = re.compile(
 
 
 def media_to_container(text):
-    """把只含尺寸条件的 @media 改成 @container，让它们跟随旋转后的根容器尺寸。"""
+    """把只含尺寸条件的 @media 改成指向根容器的 @container，让它们跟随旋转后的可视区域。"""
     def repl(m):
         query = m.group(1).strip()
         if DEVICE_FEATURE.search(query) or not SIZE_FEATURE.search(query):
             return m.group(0)
-        return "@container " + query + " {"
+        return "@container sgroot " + query + " {"
     return re.sub(r"@media\s+([^{]+)\{", repl, text)
 
 
-def viewport_units_to_container(text):
-    """把 vw/vh（含 d/s/l 变体）换成容器查询单位，旋转后尺寸才正确。"""
-    return re.sub(r"(\d+(?:\.\d+)?)(?:d|s|l)?v([wh])\b", lambda m: m.group(1) + "cq" + m.group(2) + "q", text)
+def viewport_units_to_vars(text):
+    """把 vw/vh（含 d/s/l 变体）换成根节点上的可视区域变量，避免容器查询单位在子容器里解析错误。"""
+    def fmt(v):
+        s = ("%.6f" % v).rstrip("0").rstrip(".")
+        return s or "0"
+    text = re.sub(r"(\d+(?:\.\d+)?)(?:d|s|l)?vw\b",
+                  lambda m: "calc(var(--sg-vw) * %s)" % fmt(float(m.group(1)) / 100), text)
+    text = re.sub(r"(\d+(?:\.\d+)?)(?:d|s|l)?vh\b",
+                  lambda m: "calc(var(--sg-vh) * %s)" % fmt(float(m.group(1)) / 100), text)
+    return text
 
 
 def build_css():
@@ -551,7 +585,7 @@ def build_css():
         if ".avif" in text:
             raise SystemExit("avif left in " + fn)
         text = media_to_container(text)
-        text = viewport_units_to_container(text)
+        text = viewport_units_to_vars(text)
         open(os.path.join(assets, fn), "w", encoding="utf-8").write(text)
     log("copied %d css files (avif removed, size media -> container)" % len(CSS_FILES))
 
@@ -610,6 +644,13 @@ def build_art():
     os.makedirs(map_dst, exist_ok=True)
     for fn in ["walk.png", "water.png"]:
         shutil.copy2(os.path.join(SRC, "assets", "map", fn), os.path.join(map_dst, fn))
+    # 新标题 logo（毁灭峡谷）覆盖原来的 STAR GLADE 图片
+    logo_dir = os.path.join(SPIKE, "logo")
+    for fn in ["logo-648.webp", "logo-1112.webp"]:
+        src_logo = os.path.join(logo_dir, fn)
+        if os.path.exists(src_logo):
+            shutil.copy2(src_logo, os.path.join(OUT, "art", "start", fn))
+            log("logo replaced: " + fn)
 
 
 BANNED_SCAN = ["fetch(", "XMLHttpRequest", "new WebSocket", "EventSource", "RTCPeerConnection",

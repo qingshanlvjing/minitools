@@ -1,0 +1,73 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 512px; height: 512px; overflow: hidden; }
+  body {
+    position: relative;
+    background: radial-gradient(360px 360px at 50% 42%, #6a4bd6 0%, #3a2463 55%, #1d1433 100%);
+  }
+  .glow { position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; background: #8b6dff; filter: blur(70px); opacity: .45; }
+  canvas { position: relative; display: block; width: 512px; height: 512px; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <canvas id="icon" width="512" height="512"></canvas>
+<script>
+(function () {
+  var ctx = document.getElementById('icon').getContext('2d');
+  var GEM = [
+    { base: '#ff5d73', light: '#ffc3cd', dark: '#c93a52', shape: 'circle' },
+    { base: '#ff9f45', light: '#ffd3a3', dark: '#c96f1f', shape: 'diamond' },
+    { base: '#4ed07a', light: '#b6f2c9', dark: '#2b9450', shape: 'square' },
+    { base: '#b072ff', light: '#dfc4ff', dark: '#7a3fc0', shape: 'heart' }
+  ];
+  function gemPath(shape, r) {
+    ctx.beginPath();
+    var i, a, x, y;
+    if (shape === 'circle') { ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.closePath(); return; }
+    if (shape === 'diamond') { ctx.moveTo(0, -r); ctx.lineTo(r * 0.84, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.84, 0); ctx.closePath(); return; }
+    if (shape === 'square') {
+      var s = r * 0.86, rad = r * 0.3;
+      ctx.moveTo(-s + rad, -s); ctx.lineTo(s - rad, -s); ctx.quadraticCurveTo(s, -s, s, -s + rad); ctx.lineTo(s, s - rad); ctx.quadraticCurveTo(s, s, s - rad, s); ctx.lineTo(-s + rad, s); ctx.quadraticCurveTo(-s, s, -s, s - rad); ctx.lineTo(-s, -s + rad); ctx.quadraticCurveTo(-s, -s, -s + rad, -s); ctx.closePath(); return;
+    }
+    ctx.moveTo(0, r * 0.82);
+    ctx.bezierCurveTo(-r * 1.15, -r * 0.12, -r * 0.62, -r * 0.98, 0, -r * 0.42);
+    ctx.bezierCurveTo(r * 0.62, -r * 0.98, r * 1.15, -r * 0.12, 0, r * 0.82);
+    ctx.closePath();
+  }
+  function drawGem(px, py, r, type) {
+    var gem = GEM[type];
+    ctx.save();
+    ctx.translate(px, py);
+    gemPath(gem.shape, r);
+    var g = ctx.createLinearGradient(-r * 0.5, -r * 0.7, r * 0.5, r * 0.8);
+    g.addColorStop(0, gem.light); g.addColorStop(0.55, gem.base); g.addColorStop(1, gem.dark);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1, r * 0.07); ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.26, -r * 0.34, r * 0.26, r * 0.17, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fill();
+    ctx.restore();
+  }
+  var cx = 256, cy = 256, r = 88, gap = 106;
+  drawGem(cx - gap, cy - gap, r, 0);
+  drawGem(cx + gap, cy - gap, r, 1);
+  drawGem(cx - gap, cy + gap, r, 2);
+  drawGem(cx + gap, cy + gap, r, 3);
+  /* 中间一颗高亮星，强调“消除” */
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 54, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,.16)';
+  ctx.fill();
+  ctx.restore();
+  drawGem(cx, cy, 52, 1);
+})();
+</script>
+</body>
+</html>
+

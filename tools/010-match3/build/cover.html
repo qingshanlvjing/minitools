@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1440px; overflow: hidden; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: radial-gradient(900px 700px at 50% 58%, #4b3380 0%, #2a1a4d 45%, #140f26 100%);
+    color: #fff;
+    position: relative;
+  }
+  .glow { position: absolute; left: -120px; top: 380px; width: 620px; height: 620px; border-radius: 50%; background: #7b5cff; filter: blur(90px); opacity: .35; }
+  .glow2 { position: absolute; right: -140px; top: 760px; width: 560px; height: 560px; border-radius: 50%; background: #ff5d73; filter: blur(100px); opacity: .22; }
+  .wrap { position: relative; padding: 96px 0 0; text-align: center; }
+  .eyebrow { font-size: 34px; letter-spacing: .3em; color: #ffd166; }
+  .title { margin-top: 18px; font-size: 112px; font-weight: 800; letter-spacing: .04em; line-height: 1.1; text-shadow: 0 6px 0 rgba(0,0,0,.28), 0 0 42px rgba(160,120,255,.5); }
+  .sub { margin-top: 16px; font-size: 40px; color: #d9cdf7; letter-spacing: .06em; }
+  .board-wrap { position: relative; margin: 46px auto 0; width: 880px; height: 880px; border-radius: 44px; background: rgba(255,255,255,.06); box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 0 0 2px rgba(255,255,255,.08); padding: 20px; }
+  canvas { display: block; width: 840px; height: 840px; }
+  .foot { margin-top: 40px; font-size: 32px; color: #b6aecd; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="glow2"></div>
+  <div class="wrap">
+    <div class="eyebrow">8×8 三消</div>
+    <div class="title">果冻消消乐</div>
+    <div class="sub">交换相邻果冻 · 连成三个就消除</div>
+    <div class="board-wrap"><canvas id="board" width="840" height="840"></canvas></div>
+    <div class="foot">连锁越多，倍数越高 · 纯本地运行</div>
+  </div>
+<script>
+(function () {
+  var ctx = document.getElementById('board').getContext('2d');
+  var GEM = [
+    { base: '#ff5d73', light: '#ffc3cd', dark: '#c93a52', shape: 'circle' },
+    { base: '#ff9f45', light: '#ffd3a3', dark: '#c96f1f', shape: 'diamond' },
+    { base: '#ffd93d', light: '#fff0a6', dark: '#c9a316', shape: 'star' },
+    { base: '#4ed07a', light: '#b6f2c9', dark: '#2b9450', shape: 'square' },
+    { base: '#4aa8ff', light: '#b7dbff', dark: '#1f6fb8', shape: 'hex' },
+    { base: '#b072ff', light: '#dfc4ff', dark: '#7a3fc0', shape: 'heart' }
+  ];
+  function gemPath(shape, r) {
+    var i, a, x, y;
+    ctx.beginPath();
+    if (shape === 'circle') { ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2); ctx.closePath(); return; }
+    if (shape === 'diamond') { ctx.moveTo(0, -r); ctx.lineTo(r * 0.84, 0); ctx.lineTo(0, r); ctx.lineTo(-r * 0.84, 0); ctx.closePath(); return; }
+    if (shape === 'star') {
+      for (i = 0; i < 10; i++) { a = -Math.PI / 2 + i * Math.PI / 5; var rr = i % 2 === 0 ? r : r * 0.48; x = Math.cos(a) * rr; y = Math.sin(a) * rr; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath(); return;
+    }
+    if (shape === 'square') {
+      var s = r * 0.86, rad = r * 0.3;
+      ctx.moveTo(-s + rad, -s); ctx.lineTo(s - rad, -s); ctx.quadraticCurveTo(s, -s, s, -s + rad); ctx.lineTo(s, s - rad); ctx.quadraticCurveTo(s, s, s - rad, s); ctx.lineTo(-s + rad, s); ctx.quadraticCurveTo(-s, s, -s, s - rad); ctx.lineTo(-s, -s + rad); ctx.quadraticCurveTo(-s, -s, -s + rad, -s); ctx.closePath(); return;
+    }
+    if (shape === 'hex') {
+      for (i = 0; i < 6; i++) { a = -Math.PI / 2 + i * Math.PI / 3; x = Math.cos(a) * r * 0.94; y = Math.sin(a) * r * 0.94; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath(); return;
+    }
+    ctx.moveTo(0, r * 0.82);
+    ctx.bezierCurveTo(-r * 1.15, -r * 0.12, -r * 0.62, -r * 0.98, 0, -r * 0.42);
+    ctx.bezierCurveTo(r * 0.62, -r * 0.98, r * 1.15, -r * 0.12, 0, r * 0.82);
+    ctx.closePath();
+  }
+  function drawGem(px, py, r, type) {
+    var gem = GEM[type];
+    ctx.save();
+    ctx.translate(px, py);
+    gemPath(gem.shape, r);
+    var g = ctx.createLinearGradient(-r * 0.5, -r * 0.7, r * 0.5, r * 0.8);
+    g.addColorStop(0, gem.light); g.addColorStop(0.55, gem.base); g.addColorStop(1, gem.dark);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1, r * 0.07); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.26, -r * 0.34, r * 0.26, r * 0.17, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill();
+    ctx.restore();
+  }
+  var SIZE = 8, cell = 840 / SIZE;
+  var seed = 7;
+  function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
+  for (var y = 0; y < SIZE; y++) {
+    for (var x = 0; x < SIZE; x++) {
+      ctx.fillStyle = 'rgba(255,255,255,.035)';
+      ctx.beginPath();
+      var pad = cell * 0.1;
+      ctx.moveTo(x * cell + pad + 18, y * cell + pad);
+      ctx.arcTo(x * cell + cell - pad, y * cell + pad, x * cell + cell - pad, y * cell + cell - pad, 22);
+      ctx.arcTo(x * cell + cell - pad, y * cell + cell - pad, x * cell + pad, y * cell + cell - pad, 22);
+      ctx.arcTo(x * cell + pad, y * cell + cell - pad, x * cell + pad, y * cell + pad, 22);
+      ctx.arcTo(x * cell + pad, y * cell + pad, x * cell + cell - pad, y * cell + pad, 22);
+      ctx.closePath(); ctx.fill();
+      var type = Math.floor(rnd() * 6);
+      drawGem(x * cell + cell / 2, y * cell + cell / 2, cell * 0.36, type);
+    }
+  }
+})();
+</script>
+</body>
+</html>

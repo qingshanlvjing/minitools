@@ -18,6 +18,10 @@
     "Calling your squad": "正在集结队伍",
     "camera": "镜头",
     "Camera": "镜头",
+    "Home": "主菜单",
+    "Kills / Deaths / Assists": "击杀 / 死亡 / 助攻",
+    "bots": "电脑",
+    "Frames per second, up to your display\u2019s refresh rate.": "每秒帧数，上限为屏幕刷新率。",
     "slot": "栏位",
     "Slot": "栏位",
     "View": "查看",
@@ -222,4 +226,9 @@
 
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start);
+
+  // 保险：定期整页补扫一次，防止个别节点没被观察器捕获
+  setInterval(function () {
+    if (document.body) walk(document.body);
+  }, 1500);
 })();

@@ -99,6 +99,12 @@
 
   function syncBar() {
     if (bar) bar.style.display = root.dataset.screen === "title" ? "flex" : "none";
+    if (root.dataset.screen === "title") {
+      if (!resumeTried) { resumeTried = true; checkResume(); }
+    } else {
+      resumeTried = false;
+      hideResume();
+    }
   }
 
   function updateLabel() {
@@ -214,10 +220,116 @@
     });
   }
 
+  // ---- 断点续玩：记录对局配置，退出后回来可以一键回到对局 ----
+  var RESUME_KEY = "sg_resume_v1";
+  var resumeBar = null;
+  var resumeTried = false;
+  var savedRec = null;
+
+  async function loadResume() {
+    try {
+      if (!api || typeof api.getStorage !== "function") return null;
+      var r = await api.getStorage({ key: RESUME_KEY });
+      if (!r || !r.data) return null;
+      var rec = JSON.parse(r.data);
+      return rec && rec.champId ? rec : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  async function saveResume(rec) {
+    try {
+      if (!api || typeof api.setStorage !== "function") return;
+      await api.setStorage({ key: RESUME_KEY, data: JSON.stringify(rec) });
+    } catch (e) { }
+  }
+
+  async function clearResume() {
+    try {
+      if (!api || typeof api.setStorage !== "function") return;
+      await api.setStorage({ key: RESUME_KEY, data: "" });
+    } catch (e) { }
+  }
+
+  function matchRecord() {
+    var g = window.__sgGetGame ? window.__sgGetGame() : null;
+    if (!g || !g.sim || g.sim.winner) return null;
+    var c = g.sim.champ;
+    var id = (c && c.champId) || "";
+    if (!id) return null;
+    return { champId: id, difficulty: g.difficulty || "normal", at: Date.now() };
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function hideResume() {
+    if (resumeBar) resumeBar.style.display = "none";
+  }
+
+  async function resumeMatch(rec) {
+    hideResume();
+    var start = document.querySelector('button[data-action="start"]');
+    if (!start) return;
+    start.click();
+    await wait(900);
+    var p = document.querySelector('[data-pilot="' + rec.champId + '"]');
+    if (p) p.click();
+    await wait(400);
+    var trig = document.querySelector("#rank");
+    if (trig) {
+      trig.click();
+      await wait(400);
+      var opt = document.querySelector("#rank-" + rec.difficulty);
+      if (opt) opt.click();
+      await wait(400);
+    }
+    var go = document.querySelector('button[data-action="launch"]');
+    if (go) go.click();
+  }
+
+  function showResume(rec) {
+    if (!resumeBar) {
+      resumeBar = document.createElement("div");
+      resumeBar.style.cssText = "position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:200;"
+        + "display:none;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;"
+        + "border:1px solid rgba(245,235,212,.3);background:rgba(6,21,36,.86);color:#f5ebd4;"
+        + "font-size:13px;line-height:1.3;white-space:nowrap;";
+      document.body.appendChild(resumeBar);
+    }
+    resumeBar.innerHTML = "";
+    var text = document.createElement("span");
+    text.textContent = "上次对局还没结束";
+    resumeBar.appendChild(text);
+    resumeBar.appendChild(btn("继续对局", function () { resumeMatch(rec); }));
+    resumeBar.appendChild(btn("忽略", function () { hideResume(); clearResume(); }));
+    resumeBar.style.display = "flex";
+  }
+
+  function checkResume() {
+    loadResume().then(function (rec) {
+      if (!rec) return;
+      if (Date.now() - (rec.at || 0) > 2 * 3600 * 1000) { clearResume(); return; }
+      if (root.dataset.screen === "title") showResume(rec);
+    });
+  }
+
   function poll() {
     var g = window.__sgGetGame ? window.__sgGetGame() : null;
     if (!g || !g.sim) { lastSim = null; return; }
     if (g.sim !== lastSim) { lastSim = g.sim; submitted = false; }
+    var rec = matchRecord();
+    if (rec) {
+      if (!savedRec || savedRec.champId !== rec.champId || savedRec.difficulty !== rec.difficulty) {
+        savedRec = rec;
+        saveResume(rec);
+      }
+    } else if (g.sim.winner && savedRec) {
+      savedRec = null;
+      clearResume();
+    }
     if (submitted) return;
     var sim = g.sim;
     if (sim.winner && sim.playerTeam && sim.winner === sim.playerTeam) {
